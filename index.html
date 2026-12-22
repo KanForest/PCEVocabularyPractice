@@ -621,8 +621,8 @@
 
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap gap-2">
-                <button id="res-override-ok" type="button" class="text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg px-3 py-1.5 transition cursor-pointer">正解扱いにする</button>
-                <button id="res-override-ng" type="button" class="text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-lg px-3 py-1.5 transition cursor-pointer">不正解にする</button>
+                <button id="res-override-ok" type="button" title="正解扱いにする（キー: O）" class="text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg px-3 py-1.5 transition cursor-pointer">正解扱いにする<kbd class="key-hint">O</kbd></button>
+                <button id="res-override-ng" type="button" title="不正解にする（キー: X）" class="text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-lg px-3 py-1.5 transition cursor-pointer">不正解にする<kbd class="key-hint">X</kbd></button>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <button id="res-toggle-fav" type="button" title="お気に入りの登録／解除（キー: F）" class="text-xs font-bold text-slate-700 bg-white hover:bg-yellow-50 border border-slate-300 rounded-lg px-3 py-1.5 transition cursor-pointer"><span class="text-yellow-500">☆</span> お気に入り<kbd class="key-hint">F</kbd></button>
@@ -753,7 +753,7 @@
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 class="text-sm sm:text-base font-extrabold text-navy-900">JSON完全バックアップ・復元（推奨）</h2>
-            <p class="text-xs text-slate-500 mt-0.5">単語・タグ（色設定含む）・記述と5択の両方の学習履歴・出題設定を丸ごと保存／復元できます。デバイス間のデータ同期にも利用できます（共有・コピーで送り、別デバイスで復元）。</p>
+            <p class="text-xs text-slate-500 mt-0.5">単語・タグ（色設定含む）・記述と5択の両方の学習履歴・出題設定を丸ごと保存／復元できます。デバイス間のデータ同期にも利用できます。</p>
           </div>
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200">全データ対応</span>
         </div>
@@ -2859,10 +2859,11 @@
         if (e.key === 'Enter' && isAnswered) {
           e.preventDefault(); nextQuiz();
         } else if (isAnswered && currentItem && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat &&
-                   (e.key === 'f' || e.key === 'F' || e.key === 'i' || e.key === 'I')) {
-          // 回答後: F=お気に入り登録／解除、I=無視登録／解除
+                   ['f', 'i', 'o', 'x'].includes(e.key.toLowerCase())) {
+          // 回答後: F=お気に入り登録／解除、I=無視登録／解除、O=正解扱いにする、X=不正解にする
           e.preventDefault();
-          document.getElementById(e.key.toLowerCase() === 'f' ? 'res-toggle-fav' : 'res-toggle-ign').click();
+          const keyBtn = { f: 'res-toggle-fav', i: 'res-toggle-ign', o: 'res-override-ok', x: 'res-override-ng' }[e.key.toLowerCase()];
+          document.getElementById(keyBtn).click();
         } else if (isMcqMode() && !isAnswered && ['1','2','3','4','5'].includes(e.key)) {
           const idx = parseInt(e.key, 10) - 1;
           if (idx < currentMcqChoices.length) {
