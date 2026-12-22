@@ -601,15 +601,15 @@
 
           <!-- 判定結果 -->
           <div id="quiz-result" class="invisible pointer-events-none rounded-2xl p-4 sm:p-5 border-2 space-y-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5">
+            <div class="flex flex-nowrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <span id="res-icon" class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-base shrink-0"></span>
-                <div>
+                <div class="min-w-0">
                   <p id="res-title" class="text-base sm:text-lg font-extrabold leading-tight"></p>
-                  <p id="res-user" class="text-xs text-slate-600 mt-0.5"></p>
+                  <p id="res-user" class="text-xs text-slate-600 mt-0.5 break-words"></p>
                 </div>
               </div>
-              <button id="quiz-next-btn" type="button" class="bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-sm transition cursor-pointer">次の問題へ →</button>
+              <button id="quiz-next-btn" type="button" class="shrink-0 bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-sm transition cursor-pointer">次の問題へ →</button>
             </div>
 
             <div class="bg-white/90 rounded-xl p-3.5 border border-black/5 space-y-1">
