@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="PCE3和訳" />
   <meta name="theme-color" content="#0f172a" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230f172a'/%3E%3Crect x='20' y='20' width='140' height='140' rx='30' fill='%230d9488'/%3E%3Cpath d='M90 48v84M48 90h84' stroke='%23ffffff' stroke-width='18' stroke-linecap='round'/%3E%3Ctext x='90' y='152' text-anchor='middle' font-family='sans-serif' font-size='20' font-weight='800' fill='%23ccfbf1'%3EPCE3%3C/text%3E%3C/svg%3E" />
-  <title>英単語和訳クイズ（記述・5択英→日・5択日→英・JSON対応）</title>
+  <title>英単語クイズ（記述・5択英→日・5択日→英・JSON対応）</title>
   <script>
     (function () {
       try {
@@ -404,7 +404,7 @@
           </svg>
         </div>
         <div class="min-w-0">
-          <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">PCE英単語和訳クイズ</h1>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">PCE英単語クイズ</h1>
           <p id="hdr-subtitle" class="text-[11px] text-slate-300 truncate">
             記述・5択(英→日 / 日→英) / JSON対応 ・ 収録 <span id="hdr-total" class="font-bold text-brand-200 tabular-nums">0</span> 語
           </p>
@@ -2443,7 +2443,7 @@
 
     function exportBackupJSON() {
       const payload = {
-        app: 'PCE英単語和訳クイズ',
+        app: 'PCE英単語クイズ',
         schemaVersion: 1,
         exportedAt: new Date().toISOString(),
         tags,
