@@ -213,7 +213,9 @@
     }
     html[data-layout="mobile"] #res-override-ok,
     html[data-layout="mobile"] #res-override-ng,
-    html[data-layout="mobile"] #res-toggle-weak {
+    html[data-layout="mobile"] #res-toggle-weak,
+    html[data-layout="mobile"] #res-toggle-fav,
+    html[data-layout="mobile"] #res-toggle-ign {
       padding: 0.3rem 0.55rem !important;
       font-size: 0.68rem !important;
     }
@@ -381,7 +383,9 @@
       }
       html[data-layout="auto"] #res-override-ok,
       html[data-layout="auto"] #res-override-ng,
-      html[data-layout="auto"] #res-toggle-weak {
+      html[data-layout="auto"] #res-toggle-weak,
+      html[data-layout="auto"] #res-toggle-fav,
+      html[data-layout="auto"] #res-toggle-ign {
         padding: 0.3rem 0.55rem !important;
         font-size: 0.68rem !important;
       }
@@ -470,6 +474,8 @@
               <option value="random">ランダム</option>
               <option value="unanswered">未回答のみ</option>
               <option value="weak">苦手のみ</option>
+              <option value="favorite">★ お気に入りのみ</option>
+              <option value="ignored">★ 無視リストのみ</option>
               <option value="alpha">アルファベット順</option>
             </select>
 
@@ -597,7 +603,11 @@
                 <button id="res-override-ok" type="button" class="text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg px-3 py-1.5 transition cursor-pointer">正解扱いにする</button>
                 <button id="res-override-ng" type="button" class="text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-lg px-3 py-1.5 transition cursor-pointer">不正解にする</button>
               </div>
-              <button id="res-toggle-weak" type="button" class="text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-3 py-1.5 transition cursor-pointer">苦手に追加</button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="res-toggle-fav" type="button" class="text-xs font-bold text-slate-700 bg-white hover:bg-yellow-50 border border-slate-300 rounded-lg px-3 py-1.5 transition cursor-pointer"><span class="text-yellow-500">☆</span> お気に入り</button>
+                <button id="res-toggle-ign" type="button" class="text-xs font-bold text-slate-700 bg-white hover:bg-red-50 border border-slate-300 rounded-lg px-3 py-1.5 transition cursor-pointer"><span class="text-red-500">☆</span> 無視</button>
+                <button id="res-toggle-weak" type="button" class="text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-3 py-1.5 transition cursor-pointer">苦手に追加</button>
+              </div>
             </div>
           </div>
         </div>
@@ -623,6 +633,9 @@
             </select>
             <select id="list-status" class="text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus-teal">
               <option value="ALL">状況: すべて</option>
+              <option value="favorite">★ お気に入り</option>
+              <option value="ignored">★ 無視リスト</option>
+              <option value="not_ignored">無視以外（通常）</option>
               <option value="unanswered">未回答</option>
               <option value="answered">回答済み</option>
               <option value="weak">苦手</option>
@@ -660,6 +673,8 @@
           <button id="bulk-add-tag-btn" type="button" class="text-[11px] font-bold bg-brand-600 hover:bg-brand-500 px-3 py-1.5 rounded-lg transition cursor-pointer">一括追加</button>
           <button id="bulk-rem-tag-btn" type="button" class="text-[11px] font-bold bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg transition cursor-pointer">一括解除</button>
           <span class="w-px h-4 bg-slate-700"></span>
+          <button id="bulk-fav-on-btn" type="button" class="text-[11px] font-bold bg-yellow-400 hover:bg-yellow-300 text-navy-900 px-2.5 py-1.5 rounded-lg transition cursor-pointer">★お気に入り</button>
+          <button id="bulk-ign-on-btn" type="button" class="text-[11px] font-bold bg-red-600 hover:bg-red-500 text-white px-2.5 py-1.5 rounded-lg transition cursor-pointer">★無視</button>
           <button id="bulk-weak-on-btn" type="button" class="text-[11px] font-bold bg-amber-600 hover:bg-amber-500 px-3 py-1.5 rounded-lg transition cursor-pointer">苦手にする</button>
           <button id="bulk-weak-off-btn" type="button" class="text-[11px] font-bold bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg transition cursor-pointer">苦手解除</button>
           <button id="bulk-reset-stats-btn" type="button" class="text-[11px] font-bold bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg transition cursor-pointer">未回答に戻す</button>
@@ -963,6 +978,19 @@
           </div>
         </div>
         <div>
+          <p class="text-xs font-bold text-slate-600 mb-1.5">特殊マーク（一般タグとは別管理・同時設定可／無視優先）</p>
+          <div class="flex flex-wrap gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-yellow-800 bg-yellow-50 border border-yellow-300 rounded-lg px-2.5 py-1.5 cursor-pointer select-none">
+              <input id="edit-favorite" type="checkbox" class="rounded text-yellow-500 border-yellow-400" />
+              <span><span class="text-yellow-500">★</span> お気に入り</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-2.5 py-1.5 cursor-pointer select-none">
+              <input id="edit-ignored" type="checkbox" class="rounded text-red-600 border-red-400" />
+              <span><span class="text-red-500">★</span> 無視（出題・苦手から除外）</span>
+            </label>
+          </div>
+        </div>
+        <div>
           <p class="text-xs font-bold text-slate-600 mb-1.5">タグ</p>
           <div id="edit-tag-checkboxes" class="flex flex-wrap gap-2"></div>
         </div>
@@ -1204,19 +1232,32 @@
       else prefs.streak = val;
     }
 
+    function clearAllWeak(item) {
+      if (item.stats) item.stats.weak = false;
+      if (item.typingJa2En) item.typingJa2En.weak = false;
+      if (item.mcq) item.mcq.weak = false;
+      if (item.mcqJa2En) item.mcqJa2En.weak = false;
+    }
+
     function makeWordObj(w) {
-      return {
+      const ignored = Boolean(w.ignored);
+      const favorite = Boolean(w.favorite);
+      const obj = {
         id: w.id || ('w_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36)),
         en: w.en,
         ja: w.ja,
         category: w.category || inferCategory(w.en, w.full),
         full: w.full || '',
         tags: Array.isArray(w.tags) ? [...new Set(w.tags.filter(Boolean))] : [],
+        favorite,
+        ignored,
         stats: normalizeStats(w.stats),
         typingJa2En: normalizeStats(w.typingJa2En),
         mcq: normalizeMcqStats(w.mcq),
         mcqJa2En: normalizeMcqStats(w.mcqJa2En)
       };
+      if (obj.ignored) clearAllWeak(obj);
+      return obj;
     }
 
     // ==================== 永続化 ====================
@@ -1350,7 +1391,7 @@
         const st = getModeStats(w, mode);
         totalAttempts += getAttempts(st, mode);
         totalCorrect += st.correct;
-        if (st.weak) weakCount++;
+        if (!w.ignored && st.weak) weakCount++;
       });
       const acc = totalAttempts === 0 ? 0 : Math.round((totalCorrect / totalAttempts) * 100);
       document.getElementById('hdr-total').textContent = words.length;
@@ -1482,6 +1523,12 @@
 
     function getQuizFiltered() {
       return words.filter(w => {
+        if (prefs.quizMode === 'ignored') {
+          if (!w.ignored) return false;
+        } else {
+          if (w.ignored) return false;
+          if (prefs.quizMode === 'favorite' && !w.favorite) return false;
+        }
         if (prefs.quizAlpha !== 'ALL') {
           const first = w.en.replace(/^\(/, '').charAt(0).toUpperCase();
           if (w.category !== prefs.quizAlpha && first !== prefs.quizAlpha) return false;
@@ -1493,7 +1540,7 @@
         const st = getModeStats(w, prefs.answerMode);
         const attempts = getAttempts(st, prefs.answerMode);
         if (prefs.quizMode === 'unanswered' && attempts > 0) return false;
-        if (prefs.quizMode === 'weak' && !st.weak) return false;
+        if (prefs.quizMode === 'weak' && (w.ignored || !st.weak)) return false;
         return true;
       });
     }
@@ -1736,11 +1783,32 @@
       document.getElementById('quiz-progress-bar').style.width = `${Math.round(((quizIndex + 1) / quizPool.length) * 100)}%`;
     }
 
+    function updateFavIgnBtns() {
+      if (!currentItem) return;
+      const favBtn = document.getElementById('res-toggle-fav');
+      const ignBtn = document.getElementById('res-toggle-ign');
+      if (currentItem.favorite) {
+        favBtn.innerHTML = '<span class="text-yellow-500">★</span> お気に入り中';
+        favBtn.className = 'text-xs font-extrabold text-yellow-900 bg-yellow-100 hover:bg-yellow-200 border border-yellow-400 rounded-lg px-3 py-1.5 transition cursor-pointer';
+      } else {
+        favBtn.innerHTML = '<span class="text-yellow-500">☆</span> お気に入り';
+        favBtn.className = 'text-xs font-bold text-slate-700 bg-white hover:bg-yellow-50 border border-slate-300 rounded-lg px-3 py-1.5 transition cursor-pointer';
+      }
+      if (currentItem.ignored) {
+        ignBtn.innerHTML = '<span class="text-red-600">★</span> 無視中';
+        ignBtn.className = 'text-xs font-extrabold text-red-800 bg-red-100 hover:bg-red-200 border border-red-400 rounded-lg px-3 py-1.5 transition cursor-pointer';
+      } else {
+        ignBtn.innerHTML = '<span class="text-red-500">☆</span> 無視';
+        ignBtn.className = 'text-xs font-bold text-slate-700 bg-white hover:bg-red-50 border border-slate-300 rounded-lg px-3 py-1.5 transition cursor-pointer';
+      }
+    }
+
     function updateWeakBtn() {
       if (!currentItem) return;
       const st = getModeStats(currentItem, prefs.answerMode);
       const label = `(${getModeLabel(prefs.answerMode, true)})`;
       document.getElementById('res-toggle-weak').textContent = st.weak ? `苦手から解除${label}` : `苦手に追加${label}`;
+      updateFavIgnBtns();
     }
 
     function showResultUI(verdict, userText, isOverride = false) {
@@ -1809,7 +1877,7 @@
         if (prefs.quizMode === 'weak') st.weak = false;
       } else {
         st.wrong++;
-        st.weak = true;
+        if (!currentItem.ignored) st.weak = true;
         setActiveStreak(0);
       }
       if (prefs.answerMode === 'mcq_ja2en') {
@@ -1868,11 +1936,11 @@
         if (prefs.quizMode === 'weak') st.weak = false;
       } else if (verdict === 'close') {
         st.partial++;
-        st.weak = true;
+        if (!currentItem.ignored) st.weak = true;
         setActiveStreak(0);
       } else {
         st.wrong++;
-        st.weak = true;
+        if (!currentItem.ignored) st.weak = true;
         setActiveStreak(0);
       }
 
@@ -1954,9 +2022,12 @@
         if (status !== 'ALL') {
           const st = getModeStats(w, listHistoryMode);
           const attempts = getAttempts(st, listHistoryMode);
+          if (status === 'favorite' && !w.favorite) return false;
+          if (status === 'ignored' && !w.ignored) return false;
+          if (status === 'not_ignored' && w.ignored) return false;
           if (status === 'unanswered' && attempts > 0) return false;
           if (status === 'answered' && attempts === 0) return false;
-          if (status === 'weak' && !st.weak) return false;
+          if (status === 'weak' && (w.ignored || !st.weak)) return false;
           if (status === 'correct_only' && !(attempts > 0 && st.correct > 0 && (st.partial || 0) === 0 && st.wrong === 0)) return false;
           if (status === 'partial' && (isMcqMode(listHistoryMode) || (st.partial || 0) === 0)) return false;
           if (status === 'wrong' && st.wrong === 0) return false;
@@ -1976,7 +2047,7 @@
     function updateBulkBar() {
       const bar = document.getElementById('bulk-action-bar');
       document.getElementById('bulk-selected-count').textContent = selectedIds.size;
-      bar.classList.toggle('hidden', selectedIds.size === 0 || tags.length === 0);
+      bar.classList.toggle('hidden', selectedIds.size === 0);
     }
 
     function renderList() {
@@ -2017,7 +2088,9 @@
             <input type="checkbox" ${checked ? 'checked' : ''} class="row-cb w-4 h-4 mt-1 rounded text-brand-600 border-slate-300 shrink-0 cursor-pointer" />
             <div class="flex-1 min-w-0 space-y-1">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="font-extrabold text-sm text-navy-900 break-words">${escapeHtml(item.en)}</span>
+                ${item.favorite ? '<span class="text-yellow-500 text-sm leading-none" title="お気に入り">★</span>' : ''}
+                ${item.ignored ? '<span class="text-red-500 text-sm leading-none" title="無視（出題・苦手除外）">★</span>' : ''}
+                <span class="font-extrabold text-sm ${item.ignored ? 'text-slate-400 line-through' : 'text-navy-900'} break-words">${escapeHtml(item.en)}</span>
                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${escapeHtml(item.category)}</span>
                 ${typingBadge}
                 ${mcqBadge}
@@ -2037,6 +2110,8 @@
               </div>
             </div>
             <div class="flex flex-col sm:flex-row gap-1 shrink-0">
+              <button type="button" class="row-fav-btn p-1.5 rounded-lg text-xs font-bold cursor-pointer ${item.favorite ? 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200' : 'bg-slate-100 text-slate-400 hover:bg-yellow-50 hover:text-yellow-600'}" title="お気に入り(黄色★)">${item.favorite ? '<span class="text-yellow-500">★</span>' : '☆'}</button>
+              <button type="button" class="row-ign-btn p-1.5 rounded-lg text-xs font-bold cursor-pointer ${item.ignored ? 'bg-red-100 text-red-700 hover:bg-red-200' : 'bg-slate-100 text-slate-400 hover:bg-red-50 hover:text-red-600'}" title="無視(赤★)">${item.ignored ? '<span class="text-red-600">★</span>' : '☆'}</button>
               <button type="button" class="row-weak-btn p-1.5 rounded-lg text-xs font-bold cursor-pointer ${activeSt.weak ? 'bg-rose-100 text-rose-700 hover:bg-rose-200' : 'bg-slate-100 text-slate-500 hover:bg-rose-50 hover:text-rose-600'}">${activeSt.weak ? '苦手解除' : '苦手'}</button>
               <button type="button" class="row-edit-btn p-1.5 rounded-lg bg-slate-100 hover:bg-brand-50 text-slate-600 hover:text-brand-700 text-xs font-bold cursor-pointer">編集</button>
               <button type="button" class="row-del-btn p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-rose-600 text-xs font-bold cursor-pointer">削除</button>
@@ -2059,8 +2134,25 @@
             });
           });
 
+          row.querySelector('.row-fav-btn').addEventListener('click', () => {
+            item.favorite = !item.favorite;
+            saveWords(); updateHeaderStats(); renderList();
+            showToast(item.favorite ? '★ お気に入りに追加しました' : 'お気に入りから解除しました');
+          });
+
+          row.querySelector('.row-ign-btn').addEventListener('click', () => {
+            item.ignored = !item.ignored;
+            if (item.ignored) clearAllWeak(item);
+            saveWords(); updateHeaderStats(); renderList();
+            showToast(item.ignored ? '★ 無視リストに追加し、苦手から除外しました' : '無視リストから解除しました');
+          });
+
           row.querySelector('.row-weak-btn').addEventListener('click', () => {
             const targetSt = getModeStats(item, listHistoryMode);
+            if (!targetSt.weak && item.ignored) {
+              showToast('無視中の単語は苦手に追加できません（先に無視を解除してください）');
+              return;
+            }
             targetSt.weak = !targetSt.weak;
             const modeName = getModeLabel(listHistoryMode);
             saveWords(); updateHeaderStats(); renderList();
@@ -2512,6 +2604,8 @@
       document.getElementById('edit-ja').value = isNew ? '' : item.ja;
       document.getElementById('edit-cat').value = isNew ? '' : item.category;
       document.getElementById('edit-full').value = isNew ? '' : (item.full || '');
+    document.getElementById('edit-favorite').checked = Boolean(!isNew && item.favorite);
+    document.getElementById('edit-ignored').checked = Boolean(!isNew && item.ignored);
 
       const box = document.getElementById('edit-tag-checkboxes');
       box.innerHTML = '';
@@ -2699,16 +2793,33 @@
         const isMcq = isMcqMode();
         const st = getModeStats(currentItem, prefs.answerMode);
         if (lastVerdict === 'correct') st.correct = Math.max(0, st.correct - 1);
-        st.wrong++; st.weak = true;
+        st.wrong++; if (!currentItem.ignored) st.weak = true;
         setActiveStreak(0);
         lastVerdict = 'wrong';
         saveWords(); savePrefs(); updateHeaderStats();
         document.getElementById('quiz-streak').textContent = getActiveStreak();
         showResultUI('wrong', isMcq ? '' : document.getElementById('quiz-input').value.trim(), true);
       });
+      document.getElementById('res-toggle-fav').addEventListener('click', () => {
+        if (!currentItem) return;
+        currentItem.favorite = !currentItem.favorite;
+        saveWords(); updateHeaderStats(); updateWeakBtn();
+        showToast(currentItem.favorite ? '★ お気に入りに追加しました' : 'お気に入りから解除しました');
+      });
+      document.getElementById('res-toggle-ign').addEventListener('click', () => {
+        if (!currentItem) return;
+        currentItem.ignored = !currentItem.ignored;
+        if (currentItem.ignored) clearAllWeak(currentItem);
+        saveWords(); updateHeaderStats(); updateWeakBtn();
+        showToast(currentItem.ignored ? '★ 無視リストに追加し、出題・苦手から除外しました' : '無視リストから解除しました');
+      });
       document.getElementById('res-toggle-weak').addEventListener('click', () => {
         if (!currentItem) return;
         const st = getModeStats(currentItem, prefs.answerMode);
+        if (!st.weak && currentItem.ignored) {
+          showToast('無視中の単語は苦手に追加できません（先に無視を解除してください）');
+          return;
+        }
         st.weak = !st.weak;
         const modeLabel = getModeLabel(prefs.answerMode);
         saveWords(); updateHeaderStats(); updateWeakBtn();
@@ -2747,10 +2858,25 @@
         saveWords(); renderList();
         showToast(`${selectedIds.size}件から「${t}」を解除しました`);
       });
-      document.getElementById('bulk-weak-on-btn').addEventListener('click', () => {
-        words.forEach(w => { if (selectedIds.has(w.id)) w.stats.weak = true; });
+      document.getElementById('bulk-fav-on-btn').addEventListener('click', () => {
+        words.forEach(w => { if (selectedIds.has(w.id)) w.favorite = true; });
         saveWords(); updateHeaderStats(); renderList();
-        showToast(`${selectedIds.size}件を苦手に設定しました`);
+        showToast(`${selectedIds.size}件をお気に入り(★)に設定しました`);
+      });
+      document.getElementById('bulk-ign-on-btn').addEventListener('click', () => {
+        words.forEach(w => {
+          if (selectedIds.has(w.id)) {
+            w.ignored = true;
+            clearAllWeak(w);
+          }
+        });
+        saveWords(); updateHeaderStats(); renderList();
+        showToast(`${selectedIds.size}件を無視(★)に設定し、苦手から除外しました`);
+      });
+      document.getElementById('bulk-weak-on-btn').addEventListener('click', () => {
+        words.forEach(w => { if (selectedIds.has(w.id) && !w.ignored) w.stats.weak = true; });
+        saveWords(); updateHeaderStats(); renderList();
+        showToast(`${selectedIds.size}件を苦手に設定しました（無視中は除外）`);
       });
       document.getElementById('bulk-weak-off-btn').addEventListener('click', () => {
         words.forEach(w => { if (selectedIds.has(w.id)) w.stats.weak = false; });
@@ -2849,40 +2975,47 @@
         const editedMcqWrong = Math.max(0, parseInt(document.getElementById('edit-mcq-wrong').value, 10) || 0);
         const editedMcqWeak = document.getElementById('edit-mcq-weak').checked;
         const hasMcqAttempt = (editedMcqCorrect + editedMcqWrong) > 0;
+        const editedIgnored = document.getElementById('edit-ignored').checked;
+        const editedFavorite = document.getElementById('edit-favorite').checked;
 
         if (id) {
           const item = words.find(w => w.id === id);
           if (item) {
             item.en = en; item.ja = ja; item.category = cat; item.full = full; item.tags = selTags;
+            item.favorite = editedFavorite;
+            item.ignored = editedIgnored;
             item.stats = {
               correct: editedCorrect,
               partial: editedPartial,
               wrong: editedWrong,
-              weak: editedWeak,
+              weak: editedIgnored ? false : editedWeak,
               lastAttempt: hasAttempt ? (item.stats.lastAttempt || Date.now()) : null
             };
             item.mcq = {
               correct: editedMcqCorrect,
               wrong: editedMcqWrong,
-              weak: editedMcqWeak,
+              weak: editedIgnored ? false : editedMcqWeak,
               lastAttempt: hasMcqAttempt ? (item.mcq.lastAttempt || Date.now()) : null
             };
+            if (editedIgnored) clearAllWeak(item);
           }
           showToast('更新しました');
         } else {
           words.unshift(makeWordObj({
             en, ja, category: cat, full, tags: selTags,
+            favorite: editedFavorite,
+            ignored: editedIgnored,
             stats: {
               correct: editedCorrect,
               partial: editedPartial,
               wrong: editedWrong,
-              weak: editedWeak,
+              weak: editedIgnored ? false : editedWeak,
               lastAttempt: hasAttempt ? Date.now() : null
             },
             mcq: {
               correct: editedMcqCorrect,
               wrong: editedMcqWrong,
-              weak: editedMcqWeak,
+              weak: editedIgnored ? false : editedMcqWeak,
               lastAttempt: hasMcqAttempt ? Date.now() : null
             }
           }));
