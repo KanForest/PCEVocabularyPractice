@@ -1807,7 +1807,10 @@
               ? 'この医学英単語・略語の和訳を選択（5択）'
               : 'この医学英単語・略語の和訳を入力';
       const firstJaPrompt = (currentItem.ja.split(/[/／]/)[0] || currentItem.ja).trim();
-      document.getElementById('quiz-word').textContent = isJa2En ? firstJaPrompt : currentItem.en;
+      const isAbbreviation = currentItem.category === '略語' || currentItem.tags.includes('略語');
+      document.getElementById('quiz-word').textContent = isJa2En
+        ? (prefs.answerMode === 'typing_ja2en' && isAbbreviation ? `${firstJaPrompt} [略語]` : firstJaPrompt)
+        : currentItem.en;
       const fullPrev = document.getElementById('quiz-full-preview');
       if (!isJa2En && prefs.showFullInQuiz && currentItem.full) {
         fullPrev.textContent = currentItem.full;
