@@ -776,9 +776,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-          <button id="export-json-btn" type="button" class="inline-flex items-center gap-1.5 bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
-            JSONバックアップ書き出し
-          </button>
           <label class="inline-flex items-center gap-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
             <span>JSONファイルから復元</span>
             <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
@@ -3136,7 +3133,6 @@
         r.onload = ev => { document.getElementById('imp-textarea').value = ev.target.result; };
         r.readAsText(f, 'utf-8');
       });
-      document.getElementById('export-json-btn').addEventListener('click', exportBackupJSON);
       document.getElementById('copy-json-btn').addEventListener('click', copyBackupJSON);
       document.getElementById('share-json-btn').addEventListener('click', shareBackupJSON);
       document.getElementById('paste-json-btn').addEventListener('click', () => {
