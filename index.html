@@ -1113,8 +1113,6 @@
     const COLOR_KEYS = Object.keys(COLOR_PALETTE);
 
     const DEFAULT_TAGS = [
-      { name: '基礎', color: 'teal' },
-      { name: '応用', color: 'indigo' },
       { name: '略語', color: 'amber' }
     ];
 
@@ -1125,7 +1123,7 @@
     let tags = []; // [{name, color}]
     let words = [];
     let prefs = {
-      quizTags: ['基礎', '応用', '略語', '未分類'],
+      quizTags: ['略語', '未分類'],
       quizMode: 'random',
       answerMode: 'typing', // 'typing' | 'typing_ja2en' | 'mcq' | 'mcq_ja2en'
       quizAlpha: 'ALL',
@@ -1142,7 +1140,7 @@
     let dashViewMode = 'typing'; // 'typing' | 'mcq' | 'mcq_ja2en'
     let listDisplayCount = PAGE_SIZE;
     let selectedIds = new Set();
-    let importSelectedTags = ['基礎'];
+    let importSelectedTags = [];
 
     let newTagColor = 'blue';
     let quickTagColor = 'blue';
@@ -1313,6 +1311,18 @@
         }
       } catch (e) { words = STARTER_WORDS.map(makeWordObj); }
 
+      // 旧デフォルトタグ（基礎・応用）を一度だけ取り除く
+      let removedDefaultTags = false;
+      try {
+        if (!localStorage.getItem('pce3_removed_default_tags_v1')) {
+          tags = tags.filter(t => t.name !== '基礎' && t.name !== '応用');
+          words.forEach(w => { w.tags = w.tags.filter(tn => tn !== '基礎' && tn !== '応用'); });
+          saveWords();
+          localStorage.setItem('pce3_removed_default_tags_v1', '1');
+          removedDefaultTags = true;
+        }
+      } catch (e) {}
+
       // 単語内に存在する未登録タグを自動補完
       words.forEach(w => w.tags.forEach(tn => ensureTagExists(tn)));
       saveTags();
@@ -1320,6 +1330,9 @@
       try {
         const sp = localStorage.getItem(STORAGE_PREFS);
         if (sp) prefs = { ...prefs, ...JSON.parse(sp) };
+        if (removedDefaultTags && Array.isArray(prefs.quizTags)) {
+          prefs.quizTags = prefs.quizTags.filter(tn => tn !== '基礎' && tn !== '応用');
+        }
       } catch (e) {}
     }
 
