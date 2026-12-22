@@ -1012,7 +1012,7 @@
           </div>
         </div>
         <div>
-          <p class="text-xs font-bold text-slate-600 mb-1.5">特殊マーク（一般タグとは別管理・同時設定可／無視優先）</p>
+          <p class="text-xs font-bold text-slate-600 mb-1.5">特殊マーク（一般タグとは別管理・お気に入りと無視は同時設定不可）</p>
           <div class="flex flex-wrap gap-2">
             <label class="inline-flex items-center gap-1.5 text-xs font-bold text-yellow-800 bg-yellow-50 border border-yellow-300 rounded-lg px-2.5 py-1.5 cursor-pointer select-none">
               <input id="edit-favorite" type="checkbox" class="rounded text-yellow-500 border-yellow-400" />
@@ -1288,7 +1288,7 @@
         mcq: normalizeMcqStats(w.mcq),
         mcqJa2En: normalizeMcqStats(w.mcqJa2En)
       };
-      if (obj.ignored) clearAllWeak(obj);
+      if (obj.ignored) { obj.favorite = false; clearAllWeak(obj); }
       return obj;
     }
 
@@ -2201,13 +2201,14 @@
 
           row.querySelector('.row-fav-btn').addEventListener('click', () => {
             item.favorite = !item.favorite;
+            if (item.favorite) item.ignored = false;
             saveWords(); updateHeaderStats(); renderList();
             showToast(item.favorite ? '★ お気に入りに追加しました' : 'お気に入りから解除しました');
           });
 
           row.querySelector('.row-ign-btn').addEventListener('click', () => {
             item.ignored = !item.ignored;
-            if (item.ignored) clearAllWeak(item);
+            if (item.ignored) { item.favorite = false; clearAllWeak(item); }
             saveWords(); updateHeaderStats(); renderList();
             showToast(item.ignored ? '★ 無視リストに追加し、苦手から除外しました' : '無視リストから解除しました');
           });
@@ -2904,13 +2905,14 @@
       document.getElementById('res-toggle-fav').addEventListener('click', () => {
         if (!currentItem) return;
         currentItem.favorite = !currentItem.favorite;
+        if (currentItem.favorite) currentItem.ignored = false;
         saveWords(); updateHeaderStats(); updateWeakBtn();
         showToast(currentItem.favorite ? '★ お気に入りに追加しました' : 'お気に入りから解除しました');
       });
       document.getElementById('res-toggle-ign').addEventListener('click', () => {
         if (!currentItem) return;
         currentItem.ignored = !currentItem.ignored;
-        if (currentItem.ignored) clearAllWeak(currentItem);
+        if (currentItem.ignored) { currentItem.favorite = false; clearAllWeak(currentItem); }
         saveWords(); updateHeaderStats(); updateWeakBtn();
         showToast(currentItem.ignored ? '★ 無視リストに追加し、出題・苦手から除外しました' : '無視リストから解除しました');
       });
@@ -2960,7 +2962,7 @@
         showToast(`${selectedIds.size}件から「${t}」を解除しました`);
       });
       document.getElementById('bulk-fav-on-btn').addEventListener('click', () => {
-        words.forEach(w => { if (selectedIds.has(w.id)) w.favorite = true; });
+        words.forEach(w => { if (selectedIds.has(w.id)) { w.favorite = true; w.ignored = false; } });
         saveWords(); updateHeaderStats(); renderList();
         showToast(`${selectedIds.size}件をお気に入り(★)に設定しました`);
       });
@@ -2968,6 +2970,7 @@
         words.forEach(w => {
           if (selectedIds.has(w.id)) {
             w.ignored = true;
+            w.favorite = false;
             clearAllWeak(w);
           }
         });
@@ -3057,6 +3060,12 @@
       // 編集モーダル
       document.getElementById('edit-close-btn').addEventListener('click', () => document.getElementById('edit-modal').classList.add('hidden'));
       document.getElementById('edit-cancel-btn').addEventListener('click', () => document.getElementById('edit-modal').classList.add('hidden'));
+      document.getElementById('edit-favorite').addEventListener('change', e => {
+        if (e.target.checked) document.getElementById('edit-ignored').checked = false;
+      });
+      document.getElementById('edit-ignored').addEventListener('change', e => {
+        if (e.target.checked) document.getElementById('edit-favorite').checked = false;
+      });
       document.getElementById('edit-form').addEventListener('submit', e => {
         e.preventDefault();
         const id = document.getElementById('edit-id').value;
