@@ -783,6 +783,17 @@
             <span>JSONファイルから復元</span>
             <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
           </label>
+          <button id="copy-json-btn" type="button" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+            JSONをコピー
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-xs font-extrabold text-navy-900">JSONテキストを貼り付けて復元</p>
+          <textarea id="paste-json-textarea" rows="4" placeholder="バックアップJSONの中身をここに貼り付け" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:outline-none focus:border-brand-500 focus:bg-white"></textarea>
+          <button id="paste-json-btn" type="button" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+            貼り付けて復元
+          </button>
         </div>
         <div id="json-result-banner" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-xs sm:text-sm font-bold text-emerald-800 animate-fade-up"></div>
       </div>
@@ -2482,8 +2493,8 @@
       showToast('記述・5択の学習状況を含めてCSVを書き出しました');
     }
 
-    function exportBackupJSON() {
-      const payload = {
+    function buildBackupPayload() {
+      return {
         app: 'PCE英単語クイズ',
         schemaVersion: 1,
         exportedAt: new Date().toISOString(),
@@ -2491,6 +2502,19 @@
         words,
         prefs
       };
+    }
+
+    async function copyBackupJSON() {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(buildBackupPayload(), null, 2));
+        showToast('バックアップJSONをコピーしました');
+      } catch (err) {
+        showToast('コピーに失敗しました');
+      }
+    }
+
+    function exportBackupJSON() {
+      const payload = buildBackupPayload();
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -2504,9 +2528,13 @@
 
     function importBackupJSON(file) {
       const reader = new FileReader();
-      reader.onload = ev => {
+      reader.onload = ev => importBackupJSONText(ev.target.result);
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function importBackupJSONText(text) {
         try {
-          const data = JSON.parse(ev.target.result);
+          const data = JSON.parse(text);
           if (!data || !Array.isArray(data.words)) {
             showToast('有効なPCEクイズのJSONバックアップではありません');
             return;
@@ -2551,8 +2579,6 @@
         } catch (err) {
           showToast('JSONの読み込みに失敗しました');
         }
-      };
-      reader.readAsText(file, 'utf-8');
     }
 
     // ==================== 学習状況ダッシュボード ====================
@@ -3092,6 +3118,12 @@
         r.readAsText(f, 'utf-8');
       });
       document.getElementById('export-json-btn').addEventListener('click', exportBackupJSON);
+      document.getElementById('copy-json-btn').addEventListener('click', copyBackupJSON);
+      document.getElementById('paste-json-btn').addEventListener('click', () => {
+        const text = document.getElementById('paste-json-textarea').value.trim();
+        if (!text) { showToast('JSONテキストを貼り付けてください'); return; }
+        importBackupJSONText(text);
+      });
       document.getElementById('import-json-input').addEventListener('change', e => {
         const f = e.target.files[0];
         if (!f) return;
