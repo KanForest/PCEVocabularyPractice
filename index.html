@@ -786,6 +786,9 @@
           <button id="copy-json-btn" type="button" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
             JSONをコピー
           </button>
+          <button id="share-json-btn" type="button" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+            共有する（AirDrop・LINE等）
+          </button>
         </div>
 
         <div class="space-y-2">
@@ -2513,6 +2516,22 @@
       }
     }
 
+    async function shareBackupJSON() {
+      const stamp = new Date().toISOString().slice(0, 10);
+      const file = new File([JSON.stringify(buildBackupPayload(), null, 2)], `pce3_backup_${stamp}.json`, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'PCE英単語クイズ バックアップ' });
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          exportBackupJSON();
+        }
+      } else {
+        exportBackupJSON();
+        showToast('このブラウザでは共有できないため、ファイルを書き出しました');
+      }
+    }
+
     function exportBackupJSON() {
       const payload = buildBackupPayload();
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
@@ -3119,6 +3138,7 @@
       });
       document.getElementById('export-json-btn').addEventListener('click', exportBackupJSON);
       document.getElementById('copy-json-btn').addEventListener('click', copyBackupJSON);
+      document.getElementById('share-json-btn').addEventListener('click', shareBackupJSON);
       document.getElementById('paste-json-btn').addEventListener('click', () => {
         const text = document.getElementById('paste-json-textarea').value.trim();
         if (!text) { showToast('JSONテキストを貼り付けてください'); return; }
