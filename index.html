@@ -985,13 +985,13 @@
   </div>
 
   <!-- ==================== 単語追加・編集モーダル ==================== -->
-  <div id="edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-900/60 backdrop-blur-sm">
-    <div class="bg-white rounded-3xl w-full max-w-md card-shadow overflow-hidden animate-fade-up">
+  <div id="edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-navy-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-md max-h-[94dvh] flex flex-col card-shadow overflow-hidden animate-fade-up">
       <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
         <h3 id="edit-modal-title" class="text-base font-extrabold text-navy-900">単語を編集</h3>
         <button id="edit-close-btn" type="button" class="w-8 h-8 rounded-xl bg-slate-200 text-slate-700 font-bold cursor-pointer">×</button>
       </div>
-      <form id="edit-form" class="p-5 space-y-3">
+      <form id="edit-form" class="p-4 sm:p-5 space-y-3 overflow-y-auto">
         <input type="hidden" id="edit-id" />
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">英単語 / 略語</label>
@@ -1070,9 +1070,9 @@
             </label>
           </div>
         </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button id="edit-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 cursor-pointer">キャンセル</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white cursor-pointer">保存</button>
+        <div class="flex justify-end gap-2 pt-3 pb-1 sticky bottom-0 bg-white border-t border-slate-100">
+          <button id="edit-cancel-btn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 cursor-pointer">キャンセル</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white cursor-pointer">保存</button>
         </div>
       </form>
     </div>
