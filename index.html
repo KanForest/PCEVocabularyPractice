@@ -1497,7 +1497,7 @@
       if (tab === 'tags') renderTagsManageList();
       if (tab === 'data') renderImportTagCheckboxes();
       if (tab === 'dashboard') renderDashboard();
-      if (tab === 'quiz') { renderQuizTagChips(); rebuildQuizPool(false); }
+      if (tab === 'quiz') { renderQuizTagChips(); resumeQuizPool(); }
     }
 
     // ==================== カラーパレット描画 ====================
@@ -1578,6 +1578,24 @@
       }
       quizIndex = 0;
       renderQuizQuestion();
+    }
+
+    // 他タブからクイズに戻ったとき用:
+    // 出題対象が変わっていなければ、シャッフル済みの順序と現在位置を維持する
+    // （毎回作り直すと未シャッフルの先頭＝AAA等に戻ってしまうため）
+    function resumeQuizPool() {
+      const filtered = getQuizFiltered();
+      document.getElementById('quiz-match-count').textContent = filtered.length;
+      const filteredIds = new Set(filtered.map(w => w.id));
+      const sameSet = quizPool.length > 0 &&
+                      quizPool.length === filtered.length &&
+                      quizPool.every(w => filteredIds.has(w.id));
+      if (sameSet) {
+        if (quizIndex >= quizPool.length) quizIndex = 0;
+        renderQuizQuestion();
+      } else {
+        rebuildQuizPool(true);
+      }
     }
 
     function getCommonAffixLen(a, b, fromEnd = false) {
@@ -2277,7 +2295,7 @@
             if (listTagFilter === target) listTagFilter = 'ALL';
             saveTags(); saveWords(); savePrefs();
             syncAllTagViews();
-            rebuildQuizPool(false);
+            rebuildQuizPool(true);
             showToast(`タグ「${target}」を削除しました`);
           });
         });
@@ -3083,7 +3101,7 @@
       document.getElementById('clear-all-words-btn').addEventListener('click', () => {
         openConfirm('全単語を削除', '登録されているすべての単語を削除しますか？', () => {
           words = []; selectedIds.clear(); prefs.streak = 0; prefs.mcqStreak = 0; prefs.mcqJa2EnStreak = 0;
-          saveWords(); savePrefs(); updateHeaderStats(); syncAllTagViews(); rebuildQuizPool(false);
+          saveWords(); savePrefs(); updateHeaderStats(); syncAllTagViews(); rebuildQuizPool(true);
           showToast('全単語を削除しました');
         });
       });
