@@ -1276,9 +1276,6 @@
     }
 
     function makeWordObj(w) {
-      // 表記修正: NF-κ → NF-κB（保存済みデータにも適用）
-      if (w.en === 'NF-κ') w = { ...w, en: 'NF-κB' };
-      else if (w.en === '(NF-κ)') w = { ...w, en: '(NF-κB)' };
       const ignored = Boolean(w.ignored);
       const favorite = Boolean(w.favorite);
       const obj = {
