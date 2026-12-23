@@ -1832,9 +1832,25 @@
               : 'この医学英単語・略語の和訳を入力';
       const firstJaPrompt = (currentItem.ja.split(/[/／]/)[0] || currentItem.ja).trim();
       const isAbbreviation = currentItem.category === '略語' || currentItem.tags.includes('略語');
-      document.getElementById('quiz-word').textContent = isJa2En
-        ? (prefs.answerMode === 'typing_ja2en' && isAbbreviation ? `${firstJaPrompt} [略語]` : firstJaPrompt)
-        : currentItem.en;
+      let jaPromptText = firstJaPrompt;
+      if (prefs.answerMode === 'typing_ja2en') {
+        // 同じ日本語で複数の英単語がある場合は、区別できる最短の頭文字を指定する
+        const cleanEnOf = w => w.en.replace(/^\(|\)$/g, '').trim();
+        const dupGroup = words.filter(w =>
+          ((w.ja.split(/[/／]/)[0] || w.ja).trim() === firstJaPrompt) &&
+          cleanEnOf(w).toLowerCase() !== cleanEnOf(currentItem).toLowerCase());
+        if (dupGroup.length > 0) {
+          const myEn = cleanEnOf(currentItem);
+          let prefixLen = 1;
+          while (prefixLen < myEn.length &&
+                 dupGroup.some(w => cleanEnOf(w).slice(0, prefixLen).toLowerCase() === myEn.slice(0, prefixLen).toLowerCase())) {
+            prefixLen++;
+          }
+          jaPromptText += ` [${myEn.slice(0, prefixLen)}-]`;
+        }
+        if (isAbbreviation) jaPromptText += ' [略語]';
+      }
+      document.getElementById('quiz-word').textContent = isJa2En ? jaPromptText : currentItem.en;
       const fullPrev = document.getElementById('quiz-full-preview');
       if (!isJa2En && prefs.showFullInQuiz && currentItem.full) {
         fullPrev.textContent = currentItem.full;
