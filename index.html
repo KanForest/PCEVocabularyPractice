@@ -595,7 +595,7 @@
                 <button id="quiz-mcq-hint-btn" type="button" class="text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl px-3 py-2 transition cursor-pointer">ヒントを見る</button>
                 <button id="quiz-mcq-skip-btn" type="button" class="text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl px-3 py-2 transition cursor-pointer">答えを見る</button>
               </div>
-              <span class="text-[11px] text-slate-400 hidden sm:inline">キー 1〜5 で選択 → Enterで次へ</span>
+              <span class="text-[11px] text-slate-400 hidden sm:inline">キー 1〜5 で選択／Enterで答えを見る → Enterで次へ</span>
             </div>
           </div>
 
@@ -2895,8 +2895,18 @@
                         document.getElementById('quick-tag-modal').classList.contains('hidden');
         if (!quizVisible || !noModal) return;
 
+        const isTypingInField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
         if (e.key === 'Enter' && isAnswered) {
           e.preventDefault(); nextQuiz();
+        } else if (e.key === 'Enter' && isMcqMode() && !isAnswered && currentItem) {
+          // MCQ回答前: Enterで答えを見る
+          e.preventDefault(); submitMcq(-1, true);
+        } else if (!isTypingInField && currentItem && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat &&
+                   e.key.toLowerCase() === 's' &&
+                   !document.getElementById('quiz-speak-btn').classList.contains('hidden')) {
+          // S=発音を再生（発音ボタンが表示されているときのみ）
+          e.preventDefault();
+          document.getElementById('quiz-speak-btn').click();
         } else if (isAnswered && currentItem && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat &&
                    ['f', 'i', 'o', 'x'].includes(e.key.toLowerCase())) {
           // 回答後: F=お気に入り登録／解除、I=無視登録／解除、O=正解扱いにする、X=不正解にする
