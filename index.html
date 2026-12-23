@@ -1763,7 +1763,7 @@
         if (!norm || usedNorms.has(norm) || seenPoolNorms.has(norm)) continue;
         seenPoolNorms.add(norm);
         const score = scoreDistractor(item, w, isJa2En, targetPrimary, targetNorm, label, norm);
-        scored.push({ label, sub: getSub(w), norm, score });
+        scored.push({ label, sub: getSub(w), full: isJa2En ? (w.full || '') : '', norm, score });
       }
 
       // スコア順に並べ、上位候補からランダムに4件をピックアップ
@@ -1771,9 +1771,9 @@
       const topPoolSize = Math.min(scored.length, 12);
       const distractors = shuffle(scored.slice(0, topPoolSize))
         .slice(0, 4)
-        .map(x => ({ label: x.label, sub: x.sub, isCorrect: false }));
+        .map(x => ({ label: x.label, sub: x.sub, full: x.full, isCorrect: false }));
 
-      return shuffle([{ label: targetPrimary, sub: getSub(item), isCorrect: true }, ...distractors]);
+      return shuffle([{ label: targetPrimary, sub: getSub(item), full: isJa2En ? (item.full || '') : '', isCorrect: true }, ...distractors]);
     }
 
     function renderMcqOptions() {
@@ -2035,7 +2035,8 @@
         const c = currentMcqChoices[idx];
         const transEl = btn.querySelector('.mcq-choice-trans');
         if (transEl && c && c.sub) {
-          transEl.textContent = c.sub;
+          // 日→英で略語の場合は、日本語の後ろに正式名称も表示（長い場合は折り返す）
+          transEl.textContent = c.full ? `${c.sub} ${c.full}` : c.sub;
           transEl.classList.remove('hidden');
           if (c.isCorrect) {
             transEl.classList.remove('text-slate-500');
