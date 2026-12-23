@@ -2199,21 +2199,26 @@
           row.className = 'bg-white rounded-2xl border border-slate-200 p-3 sm:p-3.5 flex items-start gap-2.5 shadow-sm';
           const checked = selectedIds.has(item.id);
           const st = item.stats;
+          const tj = item.typingJa2En;
           const mc = item.mcq;
           const mj = item.mcqJa2En;
           const activeSt = getModeStats(item, listHistoryMode);
           const typingAtt = st.correct + st.partial + st.wrong;
+          const tjAtt = tj.correct + tj.partial + tj.wrong;
           const mcqAtt = mc.correct + mc.wrong;
           const mjAtt = mj.correct + mj.wrong;
           const typingBadge = typingAtt === 0
-            ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">記:未</span>'
-            : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">記 ○${st.correct} △${st.partial} ×${st.wrong}</span>`;
+            ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">記英日:未</span>'
+            : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">記英日 ○${st.correct} △${st.partial} ×${st.wrong}</span>`;
+          const tjBadge = tjAtt === 0
+            ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">記日英:未</span>'
+            : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 tabular-nums">記日英 ○${tj.correct} △${tj.partial} ×${tj.wrong}</span>`;
           const mcqBadge = mcqAtt === 0
-            ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">英日:未</span>'
-            : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 tabular-nums">英日 ○${mc.correct} ×${mc.wrong}</span>`;
+            ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">選英日:未</span>'
+            : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 tabular-nums">選英日 ○${mc.correct} ×${mc.wrong}</span>`;
           const mjBadge = mjAtt === 0
-            ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">日英:未</span>'
-            : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 tabular-nums">日英 ○${mj.correct} ×${mj.wrong}</span>`;
+            ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">選日英:未</span>'
+            : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 tabular-nums">選日英 ○${mj.correct} ×${mj.wrong}</span>`;
 
           row.innerHTML = `
             <input type="checkbox" ${checked ? 'checked' : ''} class="row-cb w-4 h-4 mt-1 rounded text-brand-600 border-slate-300 shrink-0 cursor-pointer" />
@@ -2224,11 +2229,13 @@
                 <span class="font-extrabold text-sm ${item.ignored ? 'text-slate-400 line-through' : 'text-navy-900'} break-words">${escapeHtml(item.en)}</span>
                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${escapeHtml(item.category)}</span>
                 ${typingBadge}
+                ${tjBadge}
                 ${mcqBadge}
                 ${mjBadge}
-                ${st.weak ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">苦手(記)</span>' : ''}
-                ${mc.weak ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">苦手(英日)</span>' : ''}
-                ${mj.weak ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">苦手(日英)</span>' : ''}
+                ${st.weak ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">苦手(記英日)</span>' : ''}
+                ${tj.weak ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">苦手(記日英)</span>' : ''}
+                ${mc.weak ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">苦手(選英日)</span>' : ''}
+                ${mj.weak ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">苦手(選日英)</span>' : ''}
               </div>
               <p class="text-xs sm:text-sm font-semibold text-slate-700">${escapeHtml(item.ja)}</p>
               ${item.full ? `<p class="text-[11px] text-brand-700 truncate">${escapeHtml(item.full)}</p>` : ''}
