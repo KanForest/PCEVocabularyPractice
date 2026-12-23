@@ -628,6 +628,7 @@
                 <button id="res-toggle-fav" type="button" title="お気に入りの登録／解除（キー: F）" class="text-xs font-bold text-slate-700 bg-white hover:bg-yellow-50 border border-slate-300 rounded-lg px-3 py-1.5 transition cursor-pointer"><span class="text-yellow-500">☆</span> お気に入り<kbd class="key-hint">F</kbd></button>
                 <button id="res-toggle-ign" type="button" title="無視リストへの登録／解除（キー: I）" class="text-xs font-bold text-slate-700 bg-white hover:bg-red-50 border border-slate-300 rounded-lg px-3 py-1.5 transition cursor-pointer"><span class="text-red-500">☆</span> 無視<kbd class="key-hint">I</kbd></button>
                 <button id="res-toggle-weak" type="button" class="text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-3 py-1.5 transition cursor-pointer">苦手に追加</button>
+                <button id="res-toggle-lookup" type="button" title="「後で調べる」タグの登録／解除（キー: L）" class="text-xs font-bold text-slate-700 bg-white hover:bg-blue-50 border border-slate-300 rounded-lg px-3 py-1.5 transition cursor-pointer">後で調べる<kbd class="key-hint">L</kbd></button>
               </div>
             </div>
           </div>
@@ -1102,6 +1103,7 @@
     const STORAGE_TAGS = 'pce3_custom_tags_v3';
     const STORAGE_PREFS = 'pce3_custom_prefs_v3';
     const PAGE_SIZE = 50;
+    const LOOKUP_TAG = '後で調べる'; // 通常タグとして扱う
 
     const COLOR_PALETTE = {
       teal:    { label: 'ティール', dot: 'bg-teal-500',    on: 'bg-teal-600 text-white border-teal-600',       off: 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100',       badge: 'bg-teal-50 text-teal-700 border-teal-200',       bar: 'bg-teal-500' },
@@ -1943,6 +1945,14 @@
       const st = getModeStats(currentItem, prefs.answerMode);
       const label = `(${getModeLabel(prefs.answerMode, true)})`;
       document.getElementById('res-toggle-weak').textContent = st.weak ? `苦手から解除${label}` : `苦手に追加${label}`;
+      const lookupBtn = document.getElementById('res-toggle-lookup');
+      if ((currentItem.tags || []).includes(LOOKUP_TAG)) {
+        lookupBtn.innerHTML = '後で調べる中<kbd class="key-hint">L</kbd>';
+        lookupBtn.className = 'text-xs font-extrabold text-blue-900 bg-blue-100 hover:bg-blue-200 border border-blue-400 rounded-lg px-3 py-1.5 transition cursor-pointer';
+      } else {
+        lookupBtn.innerHTML = '後で調べる<kbd class="key-hint">L</kbd>';
+        lookupBtn.className = 'text-xs font-bold text-slate-700 bg-white hover:bg-blue-50 border border-slate-300 rounded-lg px-3 py-1.5 transition cursor-pointer';
+      }
       updateFavIgnBtns();
     }
 
@@ -2938,10 +2948,10 @@
           e.preventDefault();
           document.getElementById('quiz-speak-btn').click();
         } else if (isAnswered && currentItem && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat &&
-                   ['f', 'i', 'o', 'x'].includes(e.key.toLowerCase())) {
-          // 回答後: F=お気に入り登録／解除、I=無視登録／解除、O=正解扱いにする、X=不正解にする
+                   ['f', 'i', 'o', 'x', 'l'].includes(e.key.toLowerCase())) {
+          // 回答後: F=お気に入り、I=無視、O=正解扱い、X=不正解、L=後で調べるタグ
           e.preventDefault();
-          const keyBtn = { f: 'res-toggle-fav', i: 'res-toggle-ign', o: 'res-override-ok', x: 'res-override-ng' }[e.key.toLowerCase()];
+          const keyBtn = { f: 'res-toggle-fav', i: 'res-toggle-ign', o: 'res-override-ok', x: 'res-override-ng', l: 'res-toggle-lookup' }[e.key.toLowerCase()];
           document.getElementById(keyBtn).click();
         } else if (isMcqMode() && !isAnswered && ['1','2','3','4','5'].includes(e.key)) {
           const idx = parseInt(e.key, 10) - 1;
@@ -3034,6 +3044,25 @@
         const modeLabel = getModeLabel(prefs.answerMode);
         saveWords(); updateHeaderStats(); updateWeakBtn();
         showToast(st.weak ? `苦手(${modeLabel})に追加しました` : `苦手(${modeLabel})から解除しました`);
+      });
+      document.getElementById('res-toggle-lookup').addEventListener('click', () => {
+        if (!currentItem) return;
+        if (!Array.isArray(currentItem.tags)) currentItem.tags = [];
+        const idx = currentItem.tags.indexOf(LOOKUP_TAG);
+        if (idx >= 0) {
+          currentItem.tags.splice(idx, 1);
+          saveWords(); updateWeakBtn();
+          showToast('「後で調べる」タグを外しました');
+        } else {
+          // 通常タグとして登録（未登録ならタグ一覧にも作成）
+          if (!tags.some(t => t.name === LOOKUP_TAG)) {
+            tags.push({ name: LOOKUP_TAG, color: 'blue' });
+            saveTags();
+          }
+          currentItem.tags.push(LOOKUP_TAG);
+          saveWords(); updateWeakBtn();
+          showToast('「後で調べる」タグを付けました');
+        }
       });
 
       // 単語一覧
