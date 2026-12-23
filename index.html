@@ -865,9 +865,9 @@
               <input id="imp-file-input" type="file" accept=".txt,.csv" class="hidden" />
             </label>
           </div>
-          <textarea id="imp-textarea" rows="7" placeholder="1行に1単語（カンマ区切り）で貼り付け...&#10;例:&#10;Abscess,膿瘍,A&#10;(ARDS),急性呼吸窮迫症候群,略語,Acute respiratory distress syndrome&#10;Dyspnea,呼吸困難,D,,基礎|循環器" class="w-full bg-slate-50 border border-slate-300 rounded-2xl p-3.5 text-xs sm:text-sm font-mono focus-teal"></textarea>
+          <textarea id="imp-textarea" rows="7" placeholder="1行に1単語（カンマ・タブ・#タグ OK）。既存CSVもそのまま読込可。&#10;例:&#10;Dyspnea, 呼吸困難&#10;(ARDS), 急性呼吸窮迫症候群, Acute respiratory distress syndrome&#10;Dyspnea, 呼吸困難 #循環器 #国試&#10;Dyspnea&#9;呼吸困難&#9;循環器|国試" class="w-full bg-slate-50 border border-slate-300 rounded-2xl p-3.5 text-xs sm:text-sm font-mono focus-teal"></textarea>
           <p class="text-[11px] text-slate-500">
-            ※ 5列目に <code>|</code> 区切りでタグ名がある場合、未登録のタグも自動作成して紐づけます。<br />
+            ※ タグは <code>#タグ名</code> 形式、または5列目に <code>|</code> 区切りで指定できます。未登録のタグも自動作成して紐づけます。<br />
             ※ 6〜10列目で記述の学習状況（<code>correct,partial,wrong,weak,lastAttempt</code>）、11〜14列目で5択MCQの学習状況（<code>mcqCorrect,mcqWrong,mcqWeak,mcqLastAttempt</code>）をインポートできます（省略時は <strong>未回答</strong>）。
           </p>
         </div>
@@ -2454,14 +2454,27 @@
       lines.forEach(line => {
         const trimmed = line.trim();
         if (!trimmed) return;
-        const parts = trimmed.includes('\t') ? trimmed.split('\t').map(s => s.trim()) : parseCSVLine(trimmed);
+        let parts = trimmed.includes('\t') ? trimmed.split('\t').map(s => s.trim()) : parseCSVLine(trimmed);
         if (parts.length < 2) return;
+        // #タグ 形式を抽出（例: Dyspnea, 呼吸困難 #循環器 #国試）
+        const hashTags = [];
+        parts = parts.map((part, idx) => idx === 0 ? part : part.replace(/#([^\s#,|]+)/g, (_, t) => { hashTags.push(t); return ''; }).trim());
         const en = parts[0], ja = parts[1];
         if (!en || !ja || (en.toLowerCase() === 'word' && ja.toLowerCase() === 'ja') || (en.toLowerCase() === 'en' && ja.toLowerCase() === 'ja')) return;
 
-        const catRaw = parts[2] || '';
-        const full = parts[3] || '';
-        const col5Tags = (parts[4] || '').split(/[|/]/).map(s => s.trim()).filter(Boolean);
+        let catRaw = parts[2] || '';
+        let full = parts[3] || '';
+        let extraTags = [];
+        if (parts.length === 3 && catRaw.includes('|')) {
+          // 3列目がタグ列（例: タブ区切りで 循環器|国試）
+          extraTags = catRaw.split(/[|/]/).map(s => s.trim()).filter(Boolean);
+          catRaw = '';
+        } else if (parts.length === 3 && /\s/.test(catRaw) && catRaw.length > 2) {
+          // 3列目が正式名称（例: (ARDS), 急性呼吸窮迫症候群, Acute respiratory distress syndrome）
+          full = catRaw;
+          catRaw = '';
+        }
+        const col5Tags = [...(parts[4] || '').split(/[|/]/).map(s => s.trim()).filter(Boolean), ...extraTags, ...hashTags];
         const abbrDetected = isAbbrRow(en, catRaw);
         const category = catRaw || inferCategory(en, full);
 
