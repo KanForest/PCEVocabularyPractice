@@ -786,9 +786,6 @@
             <span>JSONファイルから復元</span>
             <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
           </label>
-          <button id="copy-json-btn" type="button" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
-            JSONをコピー
-          </button>
           <button id="share-json-btn" type="button" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
             共有する（AirDrop・LINE等）
           </button>
@@ -3282,7 +3279,6 @@
         r.onload = ev => { document.getElementById('imp-textarea').value = ev.target.result; };
         r.readAsText(f, 'utf-8');
       });
-      document.getElementById('copy-json-btn').addEventListener('click', copyBackupJSON);
       document.getElementById('share-json-btn').addEventListener('click', shareBackupJSON);
       document.getElementById('paste-json-btn').addEventListener('click', () => {
         const text = document.getElementById('paste-json-textarea').value.trim();
