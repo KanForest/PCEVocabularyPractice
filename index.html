@@ -1437,11 +1437,34 @@
         .trim();
     }
 
+    // 同じ日本語（スラッシュの前）を持つ他の単語
+    function getDuplicateJaGroup(item) {
+      const firstJa = (item.ja.split(/[/／]/)[0] || item.ja).trim();
+      const cleanEn = w => w.en.replace(/^\(|\)$/g, '').trim().toLowerCase();
+      return words.filter(w =>
+        ((w.ja.split(/[/／]/)[0] || w.ja).trim() === firstJa) &&
+        cleanEn(w) !== cleanEn(item));
+    }
+    // 片方の英単語がもう片方の前方一致になっている（頭文字では区別できない）か
+    function isPrefixAmbiguous(item, dupGroup) {
+      const cleanEn = w => w.en.replace(/^\(|\)$/g, '').trim().toLowerCase();
+      const myEn = cleanEn(item);
+      return dupGroup.some(w => {
+        const other = cleanEn(w);
+        return other.startsWith(myEn) || myEn.startsWith(other);
+      });
+    }
+
     function evaluateEnAnswer(raw, item) {
       const u = normalizeEn(raw);
       if (!u) return 'wrong';
       const targets = [item.en];
       if (item.full) targets.push(item.full);
+      // 頭文字で区別できない重複は、どちらで答えても正解（記録は出題元の単語に付く）
+      const dupGroup = getDuplicateJaGroup(item);
+      if (isPrefixAmbiguous(item, dupGroup)) {
+        dupGroup.forEach(w => { targets.push(w.en); if (w.full) targets.push(w.full); });
+      }
       const norms = targets.map(normalizeEn).filter(Boolean);
       if (norms.includes(u)) return 'correct';
       for (const t of norms) {
@@ -1839,14 +1862,14 @@
         const dupGroup = words.filter(w =>
           ((w.ja.split(/[/／]/)[0] || w.ja).trim() === firstJaPrompt) &&
           cleanEnOf(w).toLowerCase() !== cleanEnOf(currentItem).toLowerCase());
-        if (dupGroup.length > 0) {
+        if (dupGroup.length > 0 && !isPrefixAmbiguous(currentItem, dupGroup)) {
           const myEn = cleanEnOf(currentItem);
           let prefixLen = 1;
           while (prefixLen < myEn.length &&
                  dupGroup.some(w => cleanEnOf(w).slice(0, prefixLen).toLowerCase() === myEn.slice(0, prefixLen).toLowerCase())) {
             prefixLen++;
           }
-          jaPromptText += ` [${myEn.slice(0, prefixLen)}-]`;
+          if (prefixLen < myEn.length) jaPromptText += ` [${myEn.slice(0, prefixLen)}-]`;
         }
         if (isAbbreviation) jaPromptText += ' [略語]';
       }
