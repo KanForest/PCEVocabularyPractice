@@ -654,12 +654,9 @@
             </select>
             <select id="list-status" class="text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus-teal">
               <option value="ALL">状況: すべて</option>
-              <option value="favorite">★ お気に入り</option>
-              <option value="ignored">★ 無視リスト</option>
               <option value="not_ignored">無視以外（通常）</option>
               <option value="unanswered">未回答</option>
               <option value="answered">回答済み</option>
-              <option value="weak">苦手</option>
               <option value="correct_only">正解のみ（○）</option>
               <option value="partial">惜しいあり（△）</option>
               <option value="wrong">不正解あり（×）</option>
@@ -669,6 +666,15 @@
             </select>
             <button id="list-add-word-btn" type="button" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer">+ 単語追加</button>
           </div>
+        </div>
+
+        <!-- 組み合わせ絞り込み（お気に入り/無視はOR、苦手とはAND） -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-bold text-slate-500">絞り込み:</span>
+          <button type="button" data-list-chip="favorite" class="list-chip px-2.5 py-1 rounded-full text-xs font-bold border cursor-pointer">★ お気に入り</button>
+          <button type="button" data-list-chip="ignored" class="list-chip px-2.5 py-1 rounded-full text-xs font-bold border cursor-pointer">★ 無視</button>
+          <button type="button" data-list-chip="weak" class="list-chip px-2.5 py-1 rounded-full text-xs font-bold border cursor-pointer">苦手</button>
+          <span class="text-[11px] text-slate-400">お気に入り・無視はどちらか、苦手とは両方（AND）</span>
         </div>
 
         <!-- 動的タグ絞り込みピル -->
@@ -1136,7 +1142,8 @@
     };
 
     let listTagFilter = 'ALL';
-    let listHistoryMode = 'typing'; // 'typing' | 'mcq' | 'mcq_ja2en'
+    let listHistoryMode = 'typing';
+    const listChips = new Set(); // 'favorite' | 'ignored' | 'weak' // 'typing' | 'mcq' | 'mcq_ja2en'
     let dashViewMode = 'typing'; // 'typing' | 'mcq' | 'mcq_ja2en'
     let listDisplayCount = PAGE_SIZE;
     let selectedIds = new Set();
@@ -2150,15 +2157,21 @@
           const first = w.en.replace(/^\(/, '').charAt(0).toUpperCase();
           if (w.category !== alpha && first !== alpha) return false;
         }
+        // チップ絞り込み: お気に入り/無視はOR、苦手はAND
+        if (listChips.has('favorite') || listChips.has('ignored')) {
+          const markOk = (listChips.has('favorite') && w.favorite) || (listChips.has('ignored') && w.ignored);
+          if (!markOk) return false;
+        }
+        if (listChips.has('weak')) {
+          const wst = getModeStats(w, listHistoryMode);
+          if (!wst.weak) return false;
+        }
         if (status !== 'ALL') {
           const st = getModeStats(w, listHistoryMode);
           const attempts = getAttempts(st, listHistoryMode);
-          if (status === 'favorite' && !w.favorite) return false;
-          if (status === 'ignored' && !w.ignored) return false;
           if (status === 'not_ignored' && w.ignored) return false;
           if (status === 'unanswered' && attempts > 0) return false;
           if (status === 'answered' && attempts === 0) return false;
-          if (status === 'weak' && (w.ignored || !st.weak)) return false;
           if (status === 'correct_only' && !(attempts > 0 && st.correct > 0 && (st.partial || 0) === 0 && st.wrong === 0)) return false;
           if (status === 'partial' && (isMcqMode(listHistoryMode) || (st.partial || 0) === 0)) return false;
           if (status === 'wrong' && st.wrong === 0) return false;
@@ -3034,6 +3047,23 @@
         renderList();
       });
       document.getElementById('list-search').addEventListener('input', () => { listDisplayCount = PAGE_SIZE; renderList(); });
+      const syncListChips = () => {
+        document.querySelectorAll('.list-chip').forEach(btn => {
+          const on = listChips.has(btn.dataset.listChip);
+          btn.className = 'list-chip px-2.5 py-1 rounded-full text-xs font-bold border cursor-pointer ' +
+            (on ? 'bg-navy-900 text-white border-navy-900' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50');
+        });
+      };
+      document.querySelectorAll('.list-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.listChip;
+          if (listChips.has(key)) listChips.delete(key); else listChips.add(key);
+          syncListChips();
+          listDisplayCount = PAGE_SIZE;
+          renderList();
+        });
+      });
+      syncListChips();
       document.getElementById('list-status').addEventListener('change', () => { listDisplayCount = PAGE_SIZE; selectedIds.clear(); renderList(); });
       document.getElementById('list-alpha').addEventListener('change', () => { listDisplayCount = PAGE_SIZE; selectedIds.clear(); renderList(); });
       document.getElementById('list-add-word-btn').addEventListener('click', () => openEditModal(null));
