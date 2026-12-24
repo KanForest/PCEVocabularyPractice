@@ -851,6 +851,29 @@
         </div>
       </div>
 
+
+      <!-- タグ別エクスポートカード -->
+      <div class="bg-white rounded-3xl border border-slate-200 card-shadow p-4 sm:p-6 space-y-4">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-navy-900">タグ別エクスポート</h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">選んだタグの付いた単語だけを、単語帳用に書き出します（学習履歴は含みません）。</p>
+        </div>
+        <div id="export-tag-checkboxes" class="flex flex-wrap gap-2"></div>
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="タグの組み合わせ">
+            <button id="export-mode-or" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-navy-900 text-white">いずれか含む</button>
+            <button id="export-mode-and" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600">全部含む</button>
+          </div>
+          <select id="export-format" class="text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus-teal">
+            <option value="csv">CSV（Excel・スプレッドシート用）</option>
+            <option value="print">印刷用ページ（PDF保存も可）</option>
+            <option value="anki">Anki用テキスト（タブ区切り）</option>
+            <option value="json">JSON（このタグの単語だけ）</option>
+          </select>
+          <span id="export-count" class="text-xs font-bold text-slate-500">対象: 0件</span>
+        </div>
+        <button id="export-run-btn" type="button" class="bg-brand-600 hover:bg-brand-700 text-white text-sm font-extrabold px-6 py-3 rounded-xl shadow-sm transition cursor-pointer">エクスポート</button>
+      </div>
       <!-- JSON完全バックアップカード -->
       <div class="bg-white rounded-3xl border border-brand-200 card-shadow p-4 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-2">
@@ -1591,6 +1614,7 @@
     }
 
     function syncAllTagViews() {
+      if (typeof renderExportTagCheckboxes === 'function') renderExportTagCheckboxes();
       renderQuizTagChips();
       renderImportTagCheckboxes();
       renderBulkTagSelect();
@@ -3210,6 +3234,96 @@
       }
     });
 
+
+    // ==================== タグ別エクスポート ====================
+    let exportTagMode = 'or';
+    function getExportTags() {
+      return Array.from(document.querySelectorAll('.export-tag-cb:checked')).map(cb => cb.value);
+    }
+    function getExportWords() {
+      const sel = getExportTags();
+      if (sel.length === 0) return [];
+      return words.filter(w => exportTagMode === 'and'
+        ? sel.every(t => w.tags.includes(t))
+        : sel.some(t => w.tags.includes(t)));
+    }
+    function renderExportTagCheckboxes() {
+      const wrap = document.getElementById('export-tag-checkboxes');
+      if (!wrap) return;
+      const prev = getExportTags();
+      wrap.innerHTML = '';
+      tags.forEach(t => {
+        const count = words.filter(w => w.tags.includes(t.name)).length;
+        const label = document.createElement('label');
+        label.className = 'inline-flex items-center gap-1.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-full px-3 py-1.5 cursor-pointer';
+        label.innerHTML = `<input type="checkbox" value="${escapeHtml(t.name)}" ${prev.includes(t.name) ? 'checked' : ''} class="export-tag-cb rounded text-brand-600" /><span>${escapeHtml(t.name)}</span><span class="text-slate-400">${count}</span>`;
+        wrap.appendChild(label);
+      });
+      updateExportCount();
+    }
+    function updateExportCount() {
+      const el = document.getElementById('export-count');
+      if (el) el.textContent = `対象: ${getExportWords().length}件`;
+    }
+    function syncExportModeButtons() {
+      const or = document.getElementById('export-mode-or');
+      const and = document.getElementById('export-mode-and');
+      if (!or || !and) return;
+      const on = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-navy-900 text-white';
+      const off = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600';
+      or.className = exportTagMode === 'or' ? on : off;
+      and.className = exportTagMode === 'and' ? on : off;
+    }
+    function downloadTextFile(filename, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+    function exportFileBase() {
+      const sel = getExportTags();
+      const d = new Date();
+      const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      return `pce_words_${sel.join('+')}_${ymd}`;
+    }
+    function runTagExport() {
+      const list = getExportWords();
+      if (list.length === 0) { showToast('タグを選んでください（対象が0件です）'); return; }
+      const fmt = document.getElementById('export-format').value;
+      const sorted = [...list].sort((a, b) => a.en.localeCompare(b.en));
+      const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const clean = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+      if (fmt === 'csv') {
+        const rows = [['英単語', '和訳', '正式名称', 'タグ'].join(',')];
+        sorted.forEach(w => rows.push([escCsv(w.en), escCsv(w.ja), escCsv(w.full || ''), escCsv(w.tags.join('|'))].join(',')));
+        downloadTextFile(`${exportFileBase()}.csv`, '\uFEFF' + rows.join('\r\n'), 'text/csv;charset=utf-8');
+        showToast(`CSVを書き出しました（${sorted.length}件）`);
+      } else if (fmt === 'anki') {
+        const lines = sorted.map(w => [clean(w.en), clean(w.ja), clean(w.full || ''), w.tags.map(t => t.replace(/\s+/g, '_')).join(' ')].join('\t'));
+        downloadTextFile(`${exportFileBase()}.txt`, lines.join('\n'), 'text/plain;charset=utf-8');
+        showToast(`Anki用テキストを書き出しました（${sorted.length}件）`);
+      } else if (fmt === 'json') {
+        const usedTagNames = [...new Set(sorted.flatMap(w => w.tags))];
+        const payload = {
+          app: 'PCE英単語クイズ', schemaVersion: 1, exportedAt: new Date().toISOString(),
+          tags: tags.filter(t => usedTagNames.includes(t.name)),
+          deletedTags: [],
+          words: sorted.map(w => makeWordObj({ en: w.en, ja: w.ja, category: w.category, full: w.full, tags: w.tags })),
+          prefs: {}
+        };
+        downloadTextFile(`${exportFileBase()}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+        showToast(`JSONを書き出しました（${sorted.length}件）`);
+      } else if (fmt === 'print') {
+        const rowsHtml = sorted.map(w => `<tr><td>${escapeHtml(w.en)}</td><td class="ja">${escapeHtml(w.ja)}</td><td>${escapeHtml(w.full || '')}</td><td>${escapeHtml(w.tags.join('、'))}</td></tr>`).join('');
+        const win = window.open('', '_blank');
+        if (!win) { showToast('ポップアップがブロックされました'); return; }
+        win.document.write(`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>${escapeHtml(exportFileBase())}</title><style>body{font-family:sans-serif;margin:24px;color:#1e293b}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:6px 10px;font-size:13px;text-align:left}th{background:#f1f5f9}h1{font-size:18px}label{font-size:13px}</style></head><body><h1>PCE英単語クイズ 単語帳（${escapeHtml(getExportTags().join('・'))}） ${sorted.length}件</h1><label><input type="checkbox" id="hide-ja"> 和訳を隠す（テスト用）</label><table><thead><tr><th>英単語</th><th>和訳</th><th>正式名称</th><th>タグ</th></tr></thead><tbody>${rowsHtml}</tbody></table><script>document.getElementById('hide-ja').addEventListener('change',e=>{document.querySelectorAll('.ja').forEach(td=>{td.style.color=e.target.checked?'transparent':'';});});<\/script></body></html>`);
+        win.document.close();
+      }
+    }
+
     // ==================== 学習状況ダッシュボード ====================
     function renderDashboard() {
       syncDashModeButtons();
@@ -3497,6 +3611,11 @@
       document.getElementById('gist-create-btn').addEventListener('click', createGist);
       document.getElementById('gist-push-btn').addEventListener('click', pushBackupToGist);
       document.getElementById('gist-pull-btn').addEventListener('click', pullBackupFromGist);
+      renderExportTagCheckboxes();
+      document.getElementById('export-tag-checkboxes').addEventListener('change', updateExportCount);
+      document.getElementById('export-mode-or').addEventListener('click', () => { exportTagMode = 'or'; syncExportModeButtons(); updateExportCount(); });
+      document.getElementById('export-mode-and').addEventListener('click', () => { exportTagMode = 'and'; syncExportModeButtons(); updateExportCount(); });
+      document.getElementById('export-run-btn').addEventListener('click', runTagExport);
       loadGistConfigToInputs();
       const autoToggle = document.getElementById('gist-autosync-toggle');
       if (autoToggle) {
