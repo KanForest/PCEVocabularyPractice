@@ -3240,12 +3240,18 @@
     function getExportTags() {
       return Array.from(document.querySelectorAll('.export-tag-cb:checked')).map(cb => cb.value);
     }
+    function exportKeyMatches(w, key) {
+      if (key === 'fav') return !!w.favorite;
+      if (key === 'ign') return !!w.ignored;
+      if (key === 'notag') return (w.tags || []).length === 0;
+      return (w.tags || []).includes(key);
+    }
     function getExportWords() {
       const sel = getExportTags();
       if (sel.length === 0) return [];
       return words.filter(w => exportTagMode === 'and'
-        ? sel.every(t => w.tags.includes(t))
-        : sel.some(t => w.tags.includes(t)));
+        ? sel.every(k => exportKeyMatches(w, k))
+        : sel.some(k => exportKeyMatches(w, k)));
     }
     function renderExportTagCheckboxes() {
       const wrap = document.getElementById('export-tag-checkboxes');
@@ -3257,6 +3263,18 @@
         const label = document.createElement('label');
         label.className = 'inline-flex items-center gap-1.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-full px-3 py-1.5 cursor-pointer';
         label.innerHTML = `<input type="checkbox" value="${escapeHtml(t.name)}" ${prev.includes(t.name) ? 'checked' : ''} class="export-tag-cb rounded text-brand-600" /><span>${escapeHtml(t.name)}</span><span class="text-slate-400">${count}</span>`;
+        wrap.appendChild(label);
+      });
+      // 特殊な絞り込み（お気に入り等）も選択肢に含める
+      const specials = [
+        { key: 'fav', label: '★お気に入り', count: words.filter(w => w.favorite).length },
+        { key: 'ign', label: '★無視', count: words.filter(w => w.ignored).length },
+        { key: 'notag', label: 'タグなし（未分類）', count: words.filter(w => (w.tags || []).length === 0).length }
+      ];
+      specials.forEach(sp => {
+        const label = document.createElement('label');
+        label.className = 'inline-flex items-center gap-1.5 text-xs font-bold bg-amber-50 border border-amber-300 rounded-full px-3 py-1.5 cursor-pointer';
+        label.innerHTML = `<input type="checkbox" value="${sp.key}" ${prev.includes(sp.key) ? 'checked' : ''} class="export-tag-cb rounded text-brand-600" /><span>${sp.label}</span><span class="text-slate-400">${sp.count}</span>`;
         wrap.appendChild(label);
       });
       updateExportCount();
@@ -3283,7 +3301,8 @@
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     }
     function exportFileBase() {
-      const sel = getExportTags();
+      const nameMap = { fav: 'favorites', ign: 'ignored', notag: 'notag' };
+      const sel = getExportTags().map(k => nameMap[k] || k);
       const d = new Date();
       const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
       return `pce_words_${sel.join('+')}_${ymd}`;
@@ -3319,7 +3338,7 @@
         const rowsHtml = sorted.map(w => `<tr><td>${escapeHtml(w.en)}</td><td class="ja">${escapeHtml(w.ja)}</td><td>${escapeHtml(w.full || '')}</td><td>${escapeHtml(w.tags.join('、'))}</td></tr>`).join('');
         const win = window.open('', '_blank');
         if (!win) { showToast('ポップアップがブロックされました'); return; }
-        win.document.write(`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>${escapeHtml(exportFileBase())}</title><style>body{font-family:sans-serif;margin:24px;color:#1e293b}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:6px 10px;font-size:13px;text-align:left}th{background:#f1f5f9}h1{font-size:18px}label{font-size:13px}</style></head><body><h1>PCE英単語クイズ 単語帳（${escapeHtml(getExportTags().join('・'))}） ${sorted.length}件</h1><label><input type="checkbox" id="hide-ja"> 和訳を隠す（テスト用）</label><table><thead><tr><th>英単語</th><th>和訳</th><th>正式名称</th><th>タグ</th></tr></thead><tbody>${rowsHtml}</tbody></table><script>document.getElementById('hide-ja').addEventListener('change',e=>{document.querySelectorAll('.ja').forEach(td=>{td.style.color=e.target.checked?'transparent':'';});});<\/script></body></html>`);
+        win.document.write(`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>${escapeHtml(exportFileBase())}</title><style>body{font-family:sans-serif;margin:24px;color:#1e293b}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:6px 10px;font-size:13px;text-align:left}th{background:#f1f5f9}h1{font-size:18px}label{font-size:13px}</style></head><body><h1>PCE英単語クイズ 単語帳（${escapeHtml(getExportTags().map(k => ({fav:'★お気に入り', ign:'★無視', notag:'タグなし（未分類）'})[k] || k).join('・'))}） ${sorted.length}件</h1><label><input type="checkbox" id="hide-ja"> 和訳を隠す（テスト用）</label><table><thead><tr><th>英単語</th><th>和訳</th><th>正式名称</th><th>タグ</th></tr></thead><tbody>${rowsHtml}</tbody></table><script>document.getElementById('hide-ja').addEventListener('change',e=>{document.querySelectorAll('.ja').forEach(td=>{td.style.color=e.target.checked?'transparent':'';});});<\/script></body></html>`);
         win.document.close();
       }
     }
