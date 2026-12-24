@@ -545,7 +545,7 @@
         </div>
 
         <div id="quiz-back-row" class="hidden mb-3">
-          <button id="quiz-back-btn" type="button" class="text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl px-3 py-1.5 transition cursor-pointer">← 前の問題へ戻る<kbd class="key-hint">B</kbd></button>
+          <button id="quiz-back-btn" type="button" class="text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl px-3 py-1.5 transition cursor-pointer">← 前の問題へ戻る<kbd class="key-hint">Backspace</kbd></button>
         </div>
 
         <!-- 問題表示 -->
@@ -3046,7 +3046,7 @@
           e.preventDefault();
           const keyBtn = { f: 'res-toggle-fav', i: 'res-toggle-ign', o: 'res-override-ok', x: 'res-override-ng', l: 'res-toggle-lookup' }[e.key.toLowerCase()];
           document.getElementById(keyBtn).click();
-        } else if (!isTypingInField && e.key.toLowerCase() === 'b' && prevAnsweredSnap && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        } else if (!isTypingInField && e.key === 'Backspace' && prevAnsweredSnap && !e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
           goBackToPrevQuestion();
         } else if (isMcqMode() && !isAnswered && ['1','2','3','4','5'].includes(e.key)) {
