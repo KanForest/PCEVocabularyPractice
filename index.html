@@ -1767,11 +1767,21 @@
       // 重複しない候補をスコアリング
       const scored = [];
       const seenPoolNorms = new Set();
+      // 日→英では、問題文（日本語の先頭）が同じ単語は正解が2つあるように見えるため除外する
+      // 例: 大動脈弁閉鎖不全症 の (AI) と (AR) は同義で、選択肢に並ぶと区別できない
+      const getJaPrimaryNorm = w => normalizeJa((w.ja.split(/[/／]/)[0] || w.ja).trim());
+      const targetJaNorm = isJa2En ? getJaPrimaryNorm(item) : null;
+      const seenJaNorms = new Set();
       for (const w of words) {
         if (w.id === item.id) continue;
         const label = getLabel(w);
         const norm = getNorm(label);
         if (!norm || usedNorms.has(norm) || seenPoolNorms.has(norm)) continue;
+        if (isJa2En) {
+          const jaNorm = getJaPrimaryNorm(w);
+          if (jaNorm && (jaNorm === targetJaNorm || seenJaNorms.has(jaNorm))) continue;
+          if (jaNorm) seenJaNorms.add(jaNorm);
+        }
         seenPoolNorms.add(norm);
         const score = scoreDistractor(item, w, isJa2En, targetPrimary, targetNorm, label, norm);
         scored.push({ label, sub: getSub(w), full: isJa2En ? (w.full || '') : '', norm, score });
