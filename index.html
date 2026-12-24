@@ -1361,7 +1361,8 @@
         stats: normalizeStats(w.stats),
         typingJa2En: normalizeStats(w.typingJa2En),
         mcq: normalizeMcqStats(w.mcq),
-        mcqJa2En: normalizeMcqStats(w.mcqJa2En)
+        mcqJa2En: normalizeMcqStats(w.mcqJa2En),
+        tagsUpdatedAt: w.tagsUpdatedAt || 0
       };
       if (obj.ignored) { obj.favorite = false; clearAllWeak(obj); }
       // (AI)は人工知能に統一（大動脈弁閉鎖不全症は(AR)が担当）
@@ -1424,7 +1425,7 @@
     function saveDeletedTags() { try { localStorage.setItem(STORAGE_DELETED_TAGS, JSON.stringify(deletedTags)); } catch (e) {} }
     function recordTagDeletion(name) { const now = Date.now(); const ex = deletedTags.find(d => d.name === name); if (ex) ex.at = now; else deletedTags.push({ name, at: now }); saveDeletedTags(); }
     function clearTagDeletion(name) { const i = deletedTags.findIndex(d => d.name === name); if (i >= 0) { deletedTags.splice(i, 1); saveDeletedTags(); } }
-    function saveWords() { try { localStorage.setItem(STORAGE_WORDS, JSON.stringify(words)); } catch (e) {} if (typeof scheduleGistAutoSync === 'function') scheduleGistAutoSync(); }
+    function saveWords() { if (typeof stampWordTagChanges === 'function') stampWordTagChanges(); try { localStorage.setItem(STORAGE_WORDS, JSON.stringify(words)); } catch (e) {} if (typeof scheduleGistAutoSync === 'function') scheduleGistAutoSync(); }
     function savePrefs() { try { localStorage.setItem(STORAGE_PREFS, JSON.stringify(prefs)); } catch (e) {} if (typeof scheduleGistAutoSync === 'function') scheduleGistAutoSync(); }
 
     let toastTimer = null;
@@ -3017,6 +3018,22 @@
 
 
     // ===== Gist自動同期 =====
+
+    let lastTagsSnapshot = null; // 単語ごとのタグ付けの前回状態（変更検出用）
+    let tagStampSuppressed = false;
+    function snapshotWordTags() {
+      lastTagsSnapshot = new Map(words.map(w => [w.id, [...(w.tags || [])].sort().join('|')]));
+    }
+    function stampWordTagChanges() {
+      if (tagStampSuppressed || !lastTagsSnapshot) return;
+      const now = Date.now();
+      words.forEach(w => {
+        const cur = [...(w.tags || [])].sort().join('|');
+        const prev = lastTagsSnapshot.get(w.id);
+        if (prev !== undefined && prev !== cur) w.tagsUpdatedAt = now;
+        lastTagsSnapshot.set(w.id, cur);
+      });
+    }
     let gistAutoTimer = null;
     let gistAutoBusy = false;
     let gistAutoSuppressed = false; // 取り込み中の保存では送信予約しない
@@ -3105,25 +3122,40 @@
           local.favorite = remote.favorite;
           local.ignored = remote.ignored;
         }
-        const before = local.tags.length;
-        remote.tags.forEach(tn => {
-          if (local.tags.includes(tn)) return;
-          if (deletedTags.some(d => d.name === tn)) return; // 削除済みタグは付け直さない
-          if (!tags.some(t => t.name === tn)) return;
-          local.tags.push(tn);
-        });
-        if (local.tags.length !== before) changed++;
+        const rTU = remote.tagsUpdatedAt || 0;
+        const lTU = local.tagsUpdatedAt || 0;
+        if (rTU > lTU) {
+          // 相手の方が新しくタグ付けを編集しているので、その内容を採用
+          const adopted = remote.tags.filter(tn => !deletedTags.some(d => d.name === tn) && tags.some(t => t.name === tn));
+          if (adopted.join('|') !== local.tags.join('|')) changed++;
+          local.tags = adopted;
+          local.tagsUpdatedAt = rTU;
+        } else if (rTU === 0 && lTU === 0) {
+          // 旧形式同士は合算
+          const before = local.tags.length;
+          remote.tags.forEach(tn => {
+            if (local.tags.includes(tn)) return;
+            if (deletedTags.some(d => d.name === tn)) return;
+            if (!tags.some(t => t.name === tn)) return;
+            local.tags.push(tn);
+          });
+          if (local.tags.length !== before) changed++;
+        }
+        // 自分の方が新しい場合は自分のタグ付けを維持
       });
       return changed;
     }
     function applyMergedAndRefresh() {
       applyDeletedTags();
       gistAutoSuppressed = true;
+      tagStampSuppressed = true;
       try {
         saveTags(); saveWords(); savePrefs();
       } finally {
         gistAutoSuppressed = false;
+        tagStampSuppressed = false;
       }
+      snapshotWordTags();
       populateAlphaSelects(); updateHeaderStats(); syncAllTagViews(); rebuildQuizPool(false);
     }
     async function gistAutoPull() {
@@ -3477,6 +3509,7 @@
           if (autoToggle.checked) { gistAutoPull(); scheduleGistAutoSync(); }
         });
       }
+      snapshotWordTags();
       if (gistAutoEnabled()) gistAutoPull();
       document.getElementById('quiz-next-btn').addEventListener('click', nextQuiz);
       document.getElementById('quiz-back-btn').addEventListener('click', goBackToPrevQuestion);
