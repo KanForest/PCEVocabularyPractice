@@ -544,6 +544,10 @@
           </div>
         </div>
 
+        <div id="quiz-back-row" class="hidden mb-3">
+          <button id="quiz-back-btn" type="button" class="text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl px-3 py-1.5 transition cursor-pointer">← 前の問題へ戻る<kbd class="key-hint">B</kbd></button>
+        </div>
+
         <!-- 問題表示 -->
         <div id="quiz-body" class="space-y-5">
           <div class="flex items-center justify-between gap-2">
@@ -1155,6 +1159,9 @@
     let quizIndex = 0;
     let currentItem = null;
     let currentMcqChoices = [];
+    let lastAnsweredSnap = null; // 直前に解答した問題の表示状態
+    let prevAnsweredSnap = null; // 「前の問題へ戻る」用（1問分のみ）
+    let pendingMcqChoices = null; // 戻る時に選択肢の並びを復元するための保留
     let isAnswered = false;
     let lastVerdict = null;
 
@@ -1805,7 +1812,8 @@
     function renderMcqOptions() {
       const container = document.getElementById('quiz-mcq-options');
       container.innerHTML = '';
-      currentMcqChoices = buildMcqChoices(currentItem);
+      currentMcqChoices = pendingMcqChoices || buildMcqChoices(currentItem);
+      pendingMcqChoices = null;
       currentMcqChoices.forEach((choice, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -1944,6 +1952,7 @@
 
       document.getElementById('quiz-progress-label').textContent = `問題 ${quizIndex + 1} / ${quizPool.length}`;
       document.getElementById('quiz-progress-bar').style.width = `${Math.round(((quizIndex + 1) / quizPool.length) * 100)}%`;
+      syncBackBtn();
     }
 
     function updateFavIgnBtns() {
@@ -2033,6 +2042,36 @@
       updateWeakBtn();
     }
 
+    function markMcqAnswered(selectedIdx) {
+    document.querySelectorAll('.mcq-choice-btn').forEach((btn, idx) => {
+      btn.disabled = true;
+      btn.classList.remove('hover:bg-brand-50', 'hover:border-brand-400', 'cursor-pointer');
+      const c = currentMcqChoices[idx];
+      const transEl = btn.querySelector('.mcq-choice-trans');
+      if (transEl && c && c.sub) {
+        // 日→英で略語の場合は、日本語の後ろに正式名称も表示（長い場合は折り返す）
+        transEl.textContent = c.full ? `${c.sub} ${c.full}` : c.sub;
+        transEl.classList.remove('hidden');
+        if (c.isCorrect) {
+        transEl.classList.remove('text-slate-500');
+        transEl.classList.add('text-emerald-700');
+        } else if (idx === selectedIdx) {
+        transEl.classList.remove('text-slate-500');
+        transEl.classList.add('text-rose-700');
+        }
+      }
+      if (c && c.isCorrect) {
+        btn.classList.remove('border-slate-200', 'bg-slate-50');
+        btn.classList.add('border-emerald-500', 'bg-emerald-50');
+      } else if (idx === selectedIdx && !c?.isCorrect) {
+        btn.classList.remove('border-slate-200', 'bg-slate-50');
+        btn.classList.add('border-rose-400', 'bg-rose-50');
+      } else {
+        btn.classList.add('opacity-70');
+      }
+    });
+    }
+
     function submitMcq(selectedIdx, skip = false) {
       if (isAnswered || !currentItem) return;
       isAnswered = true;
@@ -2055,37 +2094,11 @@
         document.getElementById('quiz-speak-btn').classList.remove('hidden');
       }
 
-      document.querySelectorAll('.mcq-choice-btn').forEach((btn, idx) => {
-        btn.disabled = true;
-        btn.classList.remove('hover:bg-brand-50', 'hover:border-brand-400', 'cursor-pointer');
-        const c = currentMcqChoices[idx];
-        const transEl = btn.querySelector('.mcq-choice-trans');
-        if (transEl && c && c.sub) {
-          // 日→英で略語の場合は、日本語の後ろに正式名称も表示（長い場合は折り返す）
-          transEl.textContent = c.full ? `${c.sub} ${c.full}` : c.sub;
-          transEl.classList.remove('hidden');
-          if (c.isCorrect) {
-            transEl.classList.remove('text-slate-500');
-            transEl.classList.add('text-emerald-700');
-          } else if (idx === selectedIdx) {
-            transEl.classList.remove('text-slate-500');
-            transEl.classList.add('text-rose-700');
-          }
-        }
-        if (c && c.isCorrect) {
-          btn.classList.remove('border-slate-200', 'bg-slate-50');
-          btn.classList.add('border-emerald-500', 'bg-emerald-50');
-        } else if (idx === selectedIdx && !c?.isCorrect) {
-          btn.classList.remove('border-slate-200', 'bg-slate-50');
-          btn.classList.add('border-rose-400', 'bg-rose-50');
-        } else {
-          btn.classList.add('opacity-70');
-        }
-      });
-
+      markMcqAnswered(selectedIdx);
       document.getElementById('quiz-mcq-helper').classList.add('invisible', 'pointer-events-none');
       saveWords(); savePrefs(); updateHeaderStats();
       document.getElementById('quiz-streak').textContent = getActiveStreak();
+      recordAnsweredSnap('', selectedIdx);
       showResultUI(verdict, choice ? choice.label : '', false);
     }
 
@@ -2126,11 +2139,64 @@
       document.getElementById('quiz-submit-btn').disabled = true;
       document.getElementById('quiz-submit-btn').classList.add('opacity-50');
       document.getElementById('quiz-helper-row').classList.add('invisible', 'pointer-events-none');
+      recordAnsweredSnap(userText, null);
       showResultUI(verdict, userText, false);
+    }
+
+
+    function recordAnsweredSnap(userText, selectedIdx) {
+      lastAnsweredSnap = {
+        poolIndex: quizIndex,
+        itemId: currentItem.id,
+        mode: prefs.answerMode,
+        verdict: lastVerdict,
+        userText: userText || '',
+        selectedIdx: (typeof selectedIdx === 'number') ? selectedIdx : null,
+        mcqChoices: isMcqMode() ? currentMcqChoices.map(c => ({ ...c })) : null
+      };
+    }
+    function syncBackBtn() {
+      const row = document.getElementById('quiz-back-row');
+      if (row) row.classList.toggle('hidden', !prevAnsweredSnap);
+    }
+    function goBackToPrevQuestion() {
+      const snap = prevAnsweredSnap;
+      if (!snap) return;
+      if (snap.mode !== prefs.answerMode) { showToast('解答方式が変わったため戻れません'); prevAnsweredSnap = null; syncBackBtn(); return; }
+      const idx = quizPool.findIndex(w => w.id === snap.itemId);
+      if (idx < 0) { showToast('前の問題が範囲から外れたため戻れません'); prevAnsweredSnap = null; syncBackBtn(); return; }
+      prevAnsweredSnap = null;
+      quizIndex = idx;
+      pendingMcqChoices = snap.mcqChoices;
+      renderQuizQuestion();
+      // 解答後の表示を復元（学習記録は解答済みのまま。直しは正解扱いにする等で可能）
+      isAnswered = true;
+      lastVerdict = snap.verdict;
+      currentItem = quizPool[quizIndex];
+      if (isMcqMode()) {
+        markMcqAnswered(snap.selectedIdx === null ? -1 : snap.selectedIdx);
+        document.getElementById('quiz-mcq-helper').classList.add('invisible', 'pointer-events-none');
+        if (prefs.answerMode === 'mcq_ja2en') document.getElementById('quiz-speak-btn').classList.remove('hidden');
+      } else {
+        const input = document.getElementById('quiz-input');
+        input.value = snap.userText;
+        input.disabled = true;
+        const sbtn = document.getElementById('quiz-submit-btn');
+        sbtn.disabled = true; sbtn.classList.add('opacity-50');
+        document.getElementById('quiz-helper-row').classList.add('invisible', 'pointer-events-none');
+        if (prefs.answerMode === 'typing_ja2en') document.getElementById('quiz-speak-btn').classList.remove('hidden');
+      }
+      lastAnsweredSnap = snap;
+      showResultUI(snap.verdict, isMcqMode() ? (snap.selectedIdx >= 0 && snap.mcqChoices ? snap.mcqChoices[snap.selectedIdx].label : '') : snap.userText, false);
+      syncBackBtn();
     }
 
     function nextQuiz() {
       if (quizPool.length === 0) return;
+      if (lastAnsweredSnap && lastAnsweredSnap.itemId === (currentItem && currentItem.id)) {
+        prevAnsweredSnap = lastAnsweredSnap;
+      }
+      lastAnsweredSnap = null;
       quizIndex++;
       if (quizIndex >= quizPool.length) {
         showToast('この範囲を1周しました！');
@@ -2980,6 +3046,9 @@
           e.preventDefault();
           const keyBtn = { f: 'res-toggle-fav', i: 'res-toggle-ign', o: 'res-override-ok', x: 'res-override-ng', l: 'res-toggle-lookup' }[e.key.toLowerCase()];
           document.getElementById(keyBtn).click();
+        } else if (!isTypingInField && e.key.toLowerCase() === 'b' && prevAnsweredSnap && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          goBackToPrevQuestion();
         } else if (isMcqMode() && !isAnswered && ['1','2','3','4','5'].includes(e.key)) {
           const idx = parseInt(e.key, 10) - 1;
           if (idx < currentMcqChoices.length) {
@@ -3021,6 +3090,7 @@
       document.getElementById('quiz-mcq-skip-btn').addEventListener('click', () => submitMcq(-1, true));
       document.getElementById('quiz-skip-btn').addEventListener('click', () => submitQuiz(true));
       document.getElementById('quiz-next-btn').addEventListener('click', nextQuiz);
+      document.getElementById('quiz-back-btn').addEventListener('click', goBackToPrevQuestion);
       document.getElementById('res-override-ok').addEventListener('click', () => {
         if (!isAnswered || !currentItem || lastVerdict === 'correct') return;
         const isMcq = isMcqMode();
