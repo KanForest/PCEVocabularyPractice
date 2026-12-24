@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gist同期の手順 | PCE英単語クイズ</title>
+<style>
+  body { font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; background:#f1f5f9; color:#1e293b; margin:0; padding:24px 16px 48px; line-height:1.8; }
+  main { max-width:720px; margin:0 auto; background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:24px 28px; }
+  h1 { font-size:20px; margin:0 0 4px; color:#0f2a4a; }
+  h2 { font-size:16px; margin:28px 0 8px; color:#0f2a4a; border-left:4px solid #0d9488; padding-left:8px; }
+  p, li { font-size:14px; }
+  ol, ul { padding-left:22px; }
+  li { margin:6px 0; }
+  .note { background:#fff7ed; border:1px solid #fed7aa; border-radius:12px; padding:10px 14px; font-size:13px; }
+  .safe { background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:10px 14px; font-size:13px; }
+  a { color:#0f766e; font-weight:700; }
+  code { background:#f1f5f9; padding:1px 6px; border-radius:6px; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Gist同期の手順</h1>
+  <p>PCE英単語クイズの学習データ（進行状況・お気に入り・追加した単語など）を、自分のGitHubアカウントの「Secret Gist」に保存して、PCとスマホの間で移すための手順です。</p>
+
+  <h2>仕組み</h2>
+  <ul>
+    <li>データの置き場所は、利用者それぞれのGitHubアカウントです。運営者や他の利用者があなたのデータを見ることはありません。</li>
+    <li>「トークン」はGistの読み書き専用の鍵です。GitHubアカウントのパスワードとは別物で、いつでも取り消し（失効）できます。</li>
+    <li>Secret Gistは検索には出ませんが、URLを知っている人は読める形式です。学習データ以外の個人情報は入れないでください。</li>
+  </ul>
+
+  <h2>初回の設定（データを置く端末で1回だけ）</h2>
+  <ol>
+    <li>GitHubアカウントを持っていない場合は <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> で無料登録します。</li>
+    <li><a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">トークン発行ページ（Fine-grained tokens）</a>を開き、「Generate new token」を押します。</li>
+    <li>Token name は自由です（例: <code>pce-quiz</code>）。Expiration（有効期限）を選びます。長めにすると再発行の手間が減ります。</li>
+    <li>Permissions の「Account permissions」で <strong>Gists</strong> を <strong>Read and write</strong> にし、それ以外は触らずに「Generate token」を押します。</li>
+    <li>表示されたトークン（<code>github_pat_...</code>）をコピーします。<span class="note" style="display:inline;padding:1px 6px;">この画面を離れると二度と表示されません。</span></li>
+    <li>クイズの「データ」タブ →「Gist同期（GitHub）」で、「GitHubトークン」欄に貼り付けて「設定を保存」を押します。</li>
+    <li>「Gistを新規作成」を押します。自分のアカウントにバックアップ用Gistが作られ、今の学習データが保存されます。Gist IDが自動で入力されます。</li>
+  </ol>
+
+  <h2>別の端末で復元する</h2>
+  <ol>
+    <li>別の端末でクイズを開き、「データ」タブ →「Gist同期（GitHub）」を開きます。</li>
+    <li>同じトークンと、Gist ID（作成時に表示されたID）を入力し、「設定を保存」を押します。</li>
+    <li>復元方法（完全復元／マージ）を選んでから「Gistからダウンロード」を押します。確認ダイアログでOKを押すと取り込まれます。</li>
+  </ol>
+
+  <h2>日常の使い方</h2>
+  <ul>
+    <li>学習した端末で「Gistへアップロード」→ 移したい端末で「Gistからダウンロード」。この2つが同期の操作です（自動同期ではありません）。</li>
+    <li>PCとスマホの両方で同時に学習を進めると、アップロードした方で上書きされます。端末を移るときにアップロード／ダウンロードする、という使い方が安全です。</li>
+    <li>復元方法の「マージ」は、単語ごとに新しい方の記録を残す取り込み方です。迷ったら完全復元で問題ありません。</li>
+  </ul>
+
+  <h2>困ったとき</h2>
+  <ul>
+    <li><strong>「GitHub APIエラー (401)」</strong>: トークンが違う、期限切れ、または失効しています。新しいトークンを発行して入れ直してください。</li>
+    <li><strong>「GitHub APIエラー (403)」</strong>: トークンの権限でGistsが「Read and write」になっていない可能性があります。発行し直してください。</li>
+    <li><strong>Gist IDが分からない</strong>: <a href="https://gist.github.com/" target="_blank" rel="noopener">gist.github.com</a> にログインすると、自分のGist一覧に「PCE英単語クイズ バックアップ」が表示されます。そのページのURL末尾の文字列がGist IDです。</li>
+    <li><strong>トークンをなくした</strong>: 再表示はできません。新しいトークンを発行し、古いものは設定ページで削除（失効）してください。</li>
+  </ul>
+
+  <div class="safe">
+    トークンとGist IDは、クイズを開いている端末のブラウザ内（localStorage）にだけ保存されます。クイズのサイト運営者に送信されることはありません（通信先はGitHubのAPIだけです）。
+  </div>
+
+  <p style="margin-top:24px;"><a href="./">← クイズに戻る</a></p>
+</main>
+</body>
+</html>
