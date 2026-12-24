@@ -759,52 +759,6 @@
 
     <!-- ==================== TAB 4: データ管理 ==================== -->
     <section id="panel-data" class="tab-panel hidden space-y-4">
-      <!-- JSON完全バックアップカード -->
-      <div class="bg-white rounded-3xl border border-brand-200 card-shadow p-4 sm:p-6 space-y-4">
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 class="text-sm sm:text-base font-extrabold text-navy-900">JSON完全バックアップ・復元（推奨）</h2>
-            <p class="text-xs text-slate-500 mt-0.5">単語・タグ（色設定含む）・記述と5択の両方の学習履歴・出題設定を丸ごと保存／復元できます。デバイス間のデータ同期にも利用できます。</p>
-          </div>
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200">全データ対応</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-          <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-slate-200 bg-slate-50 cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
-            <input type="radio" name="json-restore-mode" value="overwrite" checked class="text-brand-600" />
-            <div>
-              <p class="font-bold text-navy-900">完全復元（丸ごと上書き）</p>
-              <p class="text-[11px] text-slate-500">バックアップ時点の状態に戻す</p>
-            </div>
-          </label>
-          <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-slate-200 bg-slate-50 cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
-            <input type="radio" name="json-restore-mode" value="merge" class="text-brand-600" />
-            <div>
-              <p class="font-bold text-navy-900">既存データを残してマージ</p>
-              <p class="text-[11px] text-slate-500">未登録の単語・タグを追加</p>
-            </div>
-          </label>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <label class="inline-flex items-center gap-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
-            <span>JSONファイルから復元</span>
-            <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
-          </label>
-          <button id="share-json-btn" type="button" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
-            JSONファイルをダウンロード・共有
-          </button>
-        </div>
-
-        <div class="space-y-2">
-          <p class="text-xs font-extrabold text-navy-900">JSONテキストを貼り付けて復元</p>
-          <textarea id="paste-json-textarea" rows="4" placeholder="バックアップJSONの中身をここに貼り付け" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:outline-none focus:border-brand-500 focus:bg-white"></textarea>
-          <button id="paste-json-btn" type="button" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
-            貼り付けて復元
-          </button>
-        </div>
-        <div id="json-result-banner" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-xs sm:text-sm font-bold text-emerald-800 animate-fade-up"></div>
-      </div>
       <!-- 単語インポートカード -->
       <div class="bg-white rounded-3xl border border-slate-200 card-shadow p-4 sm:p-6 space-y-5">
         <h2 class="text-sm sm:text-base font-extrabold text-navy-900">単語のインポート</h2>
@@ -898,6 +852,82 @@
       </div>
     </section>
 
+      <!-- JSON完全バックアップカード -->
+      <div class="bg-white rounded-3xl border border-brand-200 card-shadow p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-navy-900">JSON完全バックアップ・復元（推奨）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">単語・タグ（色設定含む）・記述と5択の両方の学習履歴・出題設定を丸ごと保存／復元できます。デバイス間のデータ同期にも利用できます。</p>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200">全データ対応</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-slate-200 bg-slate-50 cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+            <input type="radio" name="json-restore-mode" value="overwrite" checked class="text-brand-600" />
+            <div>
+              <p class="font-bold text-navy-900">完全復元（丸ごと上書き）</p>
+              <p class="text-[11px] text-slate-500">バックアップ時点の状態に戻す</p>
+            </div>
+          </label>
+          <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-slate-200 bg-slate-50 cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+            <input type="radio" name="json-restore-mode" value="merge" class="text-brand-600" />
+            <div>
+              <p class="font-bold text-navy-900">既存データを残してマージ</p>
+              <p class="text-[11px] text-slate-500">未登録の単語・タグを追加</p>
+            </div>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="inline-flex items-center gap-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+            <span>JSONファイルから復元</span>
+            <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="share-json-btn" type="button" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+            JSONファイルをダウンロード・共有
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-xs font-extrabold text-navy-900">JSONテキストを貼り付けて復元</p>
+          <textarea id="paste-json-textarea" rows="4" placeholder="バックアップJSONの中身をここに貼り付け" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:outline-none focus:border-brand-500 focus:bg-white"></textarea>
+          <button id="paste-json-btn" type="button" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+            貼り付けて復元
+          </button>
+        </div>
+
+        <div class="border-t border-slate-200 pt-4 space-y-3">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-navy-900">Gist同期（GitHub）</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">自分のGitHubアカウントのSecret Gistにバックアップを置いて、PCとスマホの間で進行状況を移せます。トークンとGist IDはこの端末内だけに保存されます。</p>
+            <p class="mt-1"><a href="gist-guide.html" target="_blank" rel="noopener" class="text-[11px] font-bold text-brand-700 underline">同期の手順をくわしく見る（別ページ）</a></p>
+          </div>
+          <details class="bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5">
+            <summary class="text-[11px] sm:text-xs font-extrabold text-navy-900 cursor-pointer">はじめて設定する手順（タップで開く）</summary>
+            <ol class="list-decimal ml-4 mt-2 space-y-1.5 text-[11px] text-slate-600 leading-relaxed">
+              <li>GitHubアカウントでログインし、<a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener" class="text-brand-700 underline font-bold">トークン発行ページ</a>を開く</li>
+              <li>「Generate new token」→ 名前は自由（例: pce-quiz）、有効期限を選び、Permissions の Account permissions で「Gists」を「Read and write」にして発行する</li>
+              <li>表示されたトークンをコピーして、下の「GitHubトークン」欄に貼り、「設定を保存」を押す（トークンはこの画面でしか見られません）</li>
+              <li>「Gistを新規作成」を押すと、自分のアカウントにバックアップ用のGistが作られ、今のデータが保存される</li>
+              <li>別の端末では、同じトークンとGist IDを入力して「設定を保存」し、「Gistからダウンロード」を押せば復元できる</li>
+              <li>以後は、学習した端末で「Gistへアップロード」、移したい端末で「Gistからダウンロード」を押して使う。同時に両方で学習すると新しい方で上書きされるので注意</li>
+            </ol>
+          </details>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="gist-id-input" type="text" placeholder="Gist ID（未作成なら空欄でOK）" class="text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus-teal" />
+            <input id="gist-token-input" type="password" placeholder="GitHubトークン（PAT: Gists読み書き）" class="text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus-teal" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="gist-save-config-btn" type="button" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer">設定を保存</button>
+            <button id="gist-create-btn" type="button" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer">Gistを新規作成</button>
+            <button id="gist-push-btn" type="button" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer">Gistへアップロード</button>
+            <button id="gist-pull-btn" type="button" class="bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer">Gistからダウンロード</button>
+          </div>
+          <p id="gist-sync-status" class="text-[11px] font-semibold text-slate-500"></p>
+        </div>
+        <div id="json-result-banner" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-xs sm:text-sm font-bold text-emerald-800 animate-fade-up"></div>
+      </div>
     <!-- ==================== TAB 5: 学習状況 ==================== -->
     <section id="panel-dashboard" class="tab-panel hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-3 flex flex-wrap items-center justify-between gap-2">
@@ -2826,6 +2856,123 @@
         }
     }
 
+    // ===== Gist同期 =====
+    const GIST_CONFIG_KEY = 'pce3_gist_sync_v1';
+    const GIST_FILENAME = 'pce3_backup.json';
+
+    function getGistConfig() {
+      try { return JSON.parse(localStorage.getItem(GIST_CONFIG_KEY) || '{}'); }
+      catch (e) { return {}; }
+    }
+    function setGistStatus(msg) {
+      const el = document.getElementById('gist-sync-status');
+      if (el) el.textContent = msg;
+    }
+    function loadGistConfigToInputs() {
+      const c = getGistConfig();
+      document.getElementById('gist-id-input').value = c.gistId || '';
+      document.getElementById('gist-token-input').value = c.token || '';
+      if (c.lastSyncedAt) setGistStatus(`最終同期: ${new Date(c.lastSyncedAt).toLocaleString('ja-JP')}`);
+    }
+    function saveGistConfigFromInputs() {
+      const c = getGistConfig();
+      c.gistId = document.getElementById('gist-id-input').value.trim();
+      c.token = document.getElementById('gist-token-input').value.trim();
+      localStorage.setItem(GIST_CONFIG_KEY, JSON.stringify(c));
+      return c;
+    }
+    async function gistApi(path, options = {}) {
+      const { token } = getGistConfig();
+      const headers = { 'Accept': 'application/vnd.github+json', ...(options.headers || {}) };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`https://api.github.com${path}`, { ...options, headers });
+      if (!res.ok) throw new Error(`GitHub APIエラー (${res.status})`);
+      return res.json();
+    }
+    async function createGist() {
+      saveGistConfigFromInputs();
+      const { token } = getGistConfig();
+      if (!token) { showToast('先にトークンを入力してください'); return; }
+      try {
+        setGistStatus('Gistを作成中…');
+        const gist = await gistApi('/gists', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            description: 'PCE英単語クイズ バックアップ',
+            public: false,
+            files: { [GIST_FILENAME]: { content: JSON.stringify(buildBackupPayload()) } }
+          })
+        });
+        document.getElementById('gist-id-input').value = gist.id;
+        const c = saveGistConfigFromInputs();
+        c.lastSyncedAt = new Date().toISOString();
+        localStorage.setItem(GIST_CONFIG_KEY, JSON.stringify(c));
+        setGistStatus(`Gistを作成し、バックアップを保存しました（ID: ${gist.id}）`);
+        showToast('Gistを作成しました');
+      } catch (err) {
+        setGistStatus(`作成に失敗しました: ${err.message}`);
+        showToast('Gist作成に失敗しました');
+      }
+    }
+    async function pushBackupToGist() {
+      saveGistConfigFromInputs();
+      const { gistId, token } = getGistConfig();
+      if (!gistId || !token) { showToast('Gist IDとトークンを設定してください'); return; }
+      try {
+        setGistStatus('アップロード中…');
+        await gistApi(`/gists/${encodeURIComponent(gistId)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            files: { [GIST_FILENAME]: { content: JSON.stringify(buildBackupPayload()) } }
+          })
+        });
+        const c = getGistConfig();
+        c.lastSyncedAt = new Date().toISOString();
+        localStorage.setItem(GIST_CONFIG_KEY, JSON.stringify(c));
+        setGistStatus(`アップロード完了: ${new Date(c.lastSyncedAt).toLocaleString('ja-JP')}`);
+        showToast('Gistへアップロードしました');
+      } catch (err) {
+        setGistStatus(`アップロードに失敗しました: ${err.message}`);
+        showToast('アップロードに失敗しました');
+      }
+    }
+    async function pullBackupFromGist() {
+      saveGistConfigFromInputs();
+      const { gistId } = getGistConfig();
+      if (!gistId) { showToast('Gist IDを設定してください'); return; }
+      try {
+        setGistStatus('ダウンロード中…');
+        const gist = await gistApi(`/gists/${encodeURIComponent(gistId)}`);
+        const fileObj = (gist.files && gist.files[GIST_FILENAME]) || Object.values(gist.files || {})[0];
+        if (!fileObj) throw new Error('バックアップファイルが見つかりません');
+        let content = fileObj.content;
+        if (fileObj.truncated && fileObj.raw_url) {
+          const raw = await fetch(fileObj.raw_url);
+          if (!raw.ok) throw new Error(`本文取得に失敗 (${raw.status})`);
+          content = await raw.text();
+        }
+        const data = JSON.parse(content);
+        const when = data.exportedAt ? new Date(data.exportedAt).toLocaleString('ja-JP') : '不明';
+        const mode = document.querySelector('input[name="json-restore-mode"]:checked')?.value || 'overwrite';
+        const modeLabel = mode === 'overwrite' ? '完全復元（丸ごと上書き）' : '既存データを残してマージ';
+        if (!window.confirm(`Gistのバックアップ（書き出し: ${when}）を「${modeLabel}」で取り込みますか？`)) {
+          setGistStatus('ダウンロードを中止しました');
+          return;
+        }
+        importBackupJSONText(content);
+        const c = getGistConfig();
+        c.lastSyncedAt = new Date().toISOString();
+        localStorage.setItem(GIST_CONFIG_KEY, JSON.stringify(c));
+        setGistStatus(`ダウンロード完了（バックアップ書き出し: ${when}）`);
+      } catch (err) {
+        setGistStatus(`ダウンロードに失敗しました: ${err.message}`);
+        showToast('ダウンロードに失敗しました');
+      }
+    }
+
+
     // ==================== 学習状況ダッシュボード ====================
     function renderDashboard() {
       syncDashModeButtons();
@@ -3105,6 +3252,15 @@
       });
       document.getElementById('quiz-mcq-skip-btn').addEventListener('click', () => submitMcq(-1, true));
       document.getElementById('quiz-skip-btn').addEventListener('click', () => submitQuiz(true));
+      document.getElementById('gist-save-config-btn').addEventListener('click', () => {
+        saveGistConfigFromInputs();
+        setGistStatus('設定を保存しました');
+        showToast('Gist同期設定を保存しました');
+      });
+      document.getElementById('gist-create-btn').addEventListener('click', createGist);
+      document.getElementById('gist-push-btn').addEventListener('click', pushBackupToGist);
+      document.getElementById('gist-pull-btn').addEventListener('click', pullBackupFromGist);
+      loadGistConfigToInputs();
       document.getElementById('quiz-next-btn').addEventListener('click', nextQuiz);
       document.getElementById('quiz-back-btn').addEventListener('click', goBackToPrevQuestion);
       document.getElementById('res-override-ok').addEventListener('click', () => {
