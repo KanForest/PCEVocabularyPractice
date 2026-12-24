@@ -923,6 +923,10 @@
             <button id="gist-push-btn" type="button" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer">Gistへアップロード</button>
             <button id="gist-pull-btn" type="button" class="bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer">Gistからダウンロード</button>
           </div>
+          <label class="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-slate-600 cursor-pointer select-none">
+            <input id="gist-autosync-toggle" type="checkbox" class="w-4 h-4 rounded text-brand-600 border-slate-300" />
+            自動同期（起動時に取り込み、変更を自動でアップロード）
+          </label>
           <p id="gist-sync-status" class="text-[11px] font-semibold text-slate-500"></p>
         </div>
         <div id="json-result-banner" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-xs sm:text-sm font-bold text-emerald-800 animate-fade-up"></div>
@@ -1390,8 +1394,8 @@
     }
 
     function saveTags() { try { localStorage.setItem(STORAGE_TAGS, JSON.stringify(tags)); } catch (e) {} }
-    function saveWords() { try { localStorage.setItem(STORAGE_WORDS, JSON.stringify(words)); } catch (e) {} }
-    function savePrefs() { try { localStorage.setItem(STORAGE_PREFS, JSON.stringify(prefs)); } catch (e) {} }
+    function saveWords() { try { localStorage.setItem(STORAGE_WORDS, JSON.stringify(words)); } catch (e) {} if (typeof scheduleGistAutoSync === 'function') scheduleGistAutoSync(); }
+    function savePrefs() { try { localStorage.setItem(STORAGE_PREFS, JSON.stringify(prefs)); } catch (e) {} if (typeof scheduleGistAutoSync === 'function') scheduleGistAutoSync(); }
 
     let toastTimer = null;
     function showToast(msg) {
@@ -2973,6 +2977,137 @@
     }
 
 
+
+    // ===== Gist自動同期 =====
+    let gistAutoTimer = null;
+    let gistAutoBusy = false;
+    let gistAutoSuppressed = false; // 取り込み中の保存では送信予約しない
+    let gistDirty = false;
+
+    function gistAutoEnabled() {
+      const c = getGistConfig();
+      return c.autoSync !== false && !!(c.gistId && c.token);
+    }
+    function scheduleGistAutoSync() {
+      if (gistAutoSuppressed || !gistAutoEnabled()) return;
+      gistDirty = true;
+      if (gistAutoTimer) clearTimeout(gistAutoTimer);
+      gistAutoTimer = setTimeout(() => { gistAutoPush(); }, 10000);
+    }
+    async function fetchGistPayload() {
+      const { gistId } = getGistConfig();
+      const gist = await gistApi(`/gists/${encodeURIComponent(gistId)}`);
+      const fileObj = (gist.files && gist.files[GIST_FILENAME]) || Object.values(gist.files || {})[0];
+      if (!fileObj) throw new Error('バックアップファイルが見つかりません');
+      let content = fileObj.content;
+      if (fileObj.truncated && fileObj.raw_url) {
+        const raw = await fetch(fileObj.raw_url);
+        if (!raw.ok) throw new Error(`本文取得に失敗 (${raw.status})`);
+        content = await raw.text();
+      }
+      return { data: JSON.parse(content), updatedAt: gist.updated_at || null };
+    }
+    function mergeBackupObject(data) {
+      if (!data || !Array.isArray(data.words)) return 0;
+      let changed = 0;
+      if (Array.isArray(data.tags)) {
+        data.tags.forEach(t => { if (t && t.name && ensureTagExists(t.name, t.color)) changed++; });
+      }
+      const statKeys = ['stats', 'typingJa2En', 'mcq', 'mcqJa2En'];
+      data.words.forEach(raw => {
+        if (!raw || !raw.en || !raw.ja) return;
+        const local = words.find(w => w.en.toLowerCase() === String(raw.en).toLowerCase());
+        if (!local) {
+          const obj = makeWordObj(raw);
+          obj.tags.forEach(tn => ensureTagExists(tn));
+          words.push(obj);
+          changed++;
+          return;
+        }
+        const remote = makeWordObj(raw);
+        let remoteNewer = false;
+        statKeys.forEach(k => {
+          const rs = remote[k] || {}, ls = local[k] || {};
+          if ((rs.lastAttempt || 0) > (ls.lastAttempt || 0)) {
+            local[k] = { ...ls, ...rs };
+            changed++;
+            remoteNewer = true;
+          }
+        });
+        const localLatest = Math.max(...statKeys.map(k => (local[k] && local[k].lastAttempt) || 0));
+        const remoteLatest = Math.max(...statKeys.map(k => (remote[k] && remote[k].lastAttempt) || 0));
+        if (remoteLatest > localLatest) remoteNewer = true;
+        if (remoteNewer) {
+          local.favorite = remote.favorite;
+          local.ignored = remote.ignored;
+        }
+        const before = local.tags.length;
+        remote.tags.forEach(tn => { if (!local.tags.includes(tn)) local.tags.push(tn); });
+        if (local.tags.length !== before) changed++;
+      });
+      return changed;
+    }
+    function applyMergedAndRefresh() {
+      gistAutoSuppressed = true;
+      try {
+        saveTags(); saveWords(); savePrefs();
+      } finally {
+        gistAutoSuppressed = false;
+      }
+      populateAlphaSelects(); updateHeaderStats(); syncAllTagViews(); rebuildQuizPool(false);
+    }
+    async function gistAutoPull() {
+      if (!gistAutoEnabled() || gistAutoBusy) return;
+      gistAutoBusy = true;
+      try {
+        const { data } = await fetchGistPayload();
+        const changed = mergeBackupObject(data);
+        if (changed > 0) {
+          applyMergedAndRefresh();
+          setGistStatus(`自動同期: クラウドの変更を取り込みました（${new Date().toLocaleString('ja-JP')}）`);
+        }
+      } catch (err) {
+        // 起動時の取り込み失敗ではアップロードを止める（空・古いデータでの上書き防止）
+        gistDirty = false;
+        setGistStatus(`自動同期: 取り込みに失敗したため、アップロードを止めています（${err.message}）`);
+      } finally {
+        gistAutoBusy = false;
+      }
+    }
+    async function gistAutoPush() {
+      if (!gistAutoEnabled() || gistAutoBusy || !gistDirty) return;
+      gistAutoBusy = true;
+      try {
+        // 他端末の更新を先に取り込んでから送る
+        try {
+          const { data } = await fetchGistPayload();
+          const changed = mergeBackupObject(data);
+          if (changed > 0) applyMergedAndRefresh();
+        } catch (e) { /* 取得できない場合は送らず次回再試行 */ gistAutoBusy = false; return; }
+        const { gistId } = getGistConfig();
+        await gistApi(`/gists/${encodeURIComponent(gistId)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ files: { [GIST_FILENAME]: { content: JSON.stringify(buildBackupPayload()) } } })
+        });
+        gistDirty = false;
+        const c = getGistConfig();
+        c.lastSyncedAt = new Date().toISOString();
+        localStorage.setItem(GIST_CONFIG_KEY, JSON.stringify(c));
+        setGistStatus(`自動同期: アップロード完了 ${new Date().toLocaleTimeString('ja-JP')}`);
+      } catch (err) {
+        setGistStatus(`自動同期: アップロードに失敗しました（${err.message}）`);
+      } finally {
+        gistAutoBusy = false;
+      }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && gistDirty) {
+        if (gistAutoTimer) { clearTimeout(gistAutoTimer); gistAutoTimer = null; }
+        gistAutoPush();
+      }
+    });
+
     // ==================== 学習状況ダッシュボード ====================
     function renderDashboard() {
       syncDashModeButtons();
@@ -3261,6 +3396,18 @@
       document.getElementById('gist-push-btn').addEventListener('click', pushBackupToGist);
       document.getElementById('gist-pull-btn').addEventListener('click', pullBackupFromGist);
       loadGistConfigToInputs();
+      const autoToggle = document.getElementById('gist-autosync-toggle');
+      if (autoToggle) {
+        autoToggle.checked = getGistConfig().autoSync !== false;
+        autoToggle.addEventListener('change', () => {
+          const c = getGistConfig();
+          c.autoSync = autoToggle.checked;
+          localStorage.setItem(GIST_CONFIG_KEY, JSON.stringify(c));
+          setGistStatus(autoToggle.checked ? '自動同期をオンにしました' : '自動同期をオフにしました');
+          if (autoToggle.checked) { gistAutoPull(); scheduleGistAutoSync(); }
+        });
+      }
+      if (gistAutoEnabled()) gistAutoPull();
       document.getElementById('quiz-next-btn').addEventListener('click', nextQuiz);
       document.getElementById('quiz-back-btn').addEventListener('click', goBackToPrevQuestion);
       document.getElementById('res-override-ok').addEventListener('click', () => {
