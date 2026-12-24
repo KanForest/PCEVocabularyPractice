@@ -1230,7 +1230,7 @@
       const color = preferredColor && COLOR_PALETTE[preferredColor]
         ? preferredColor
         : COLOR_KEYS[tags.length % COLOR_KEYS.length];
-      tags.push({ name: clean, color, createdAt: ts });
+      tags.push({ name: clean, color, createdAt: ts, updatedAt: ts });
       if (!prefs.quizTags.includes(clean)) prefs.quizTags.push(clean);
       return true;
     }
@@ -2572,6 +2572,7 @@
         row.querySelectorAll('.change-color-btn').forEach(cb => {
           cb.addEventListener('click', () => {
             tag.color = cb.dataset.color;
+            tag.updatedAt = Date.now();
             saveTags();
             syncAllTagViews();
           });
@@ -3058,7 +3059,23 @@
         if (applyDeletedTags() > 0) changed++;
       }
       if (Array.isArray(data.tags)) {
-        data.tags.forEach(t => { if (t && t.name && ensureTagExists(t.name, t.color, t.createdAt || null)) changed++; });
+        data.tags.forEach(t => {
+          if (!t || !t.name) return;
+          const local = tags.find(x => x.name === t.name);
+          if (local) {
+            const rt = t.updatedAt || t.createdAt || 0;
+            const lt = local.updatedAt || local.createdAt || 0;
+            if (rt > lt && t.color && t.color !== local.color) {
+              local.color = t.color;
+              local.updatedAt = rt;
+              changed++;
+            }
+          } else if (ensureTagExists(t.name, t.color, t.createdAt || null)) {
+            const nt = tags.find(x => x.name === t.name);
+            if (nt && (t.updatedAt || 0) > (nt.updatedAt || 0)) nt.updatedAt = t.updatedAt;
+            changed++;
+          }
+        });
       }
       const statKeys = ['stats', 'typingJa2En', 'mcq', 'mcqJa2En'];
       data.words.forEach(raw => {
