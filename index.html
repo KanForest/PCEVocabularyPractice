@@ -1161,6 +1161,7 @@
     let currentMcqChoices = [];
     let lastAnsweredSnap = null; // 直前に解答した問題の表示状態
     let prevAnsweredSnap = null; // 「前の問題へ戻る」用（1問分のみ）
+    let forwardAnsweredSnap = null; // 戻った後に「次へ」で戻る先の解答済み状態
     let pendingMcqChoices = null; // 戻る時に選択肢の並びを復元するための保留
     let isAnswered = false;
     let lastVerdict = null;
@@ -2145,6 +2146,7 @@
 
 
     function recordAnsweredSnap(userText, selectedIdx) {
+      forwardAnsweredSnap = null;
       lastAnsweredSnap = {
         poolIndex: quizIndex,
         itemId: currentItem.id,
@@ -2159,17 +2161,12 @@
       const row = document.getElementById('quiz-back-row');
       if (row) row.classList.toggle('hidden', !prevAnsweredSnap);
     }
-    function goBackToPrevQuestion() {
-      const snap = prevAnsweredSnap;
-      if (!snap) return;
-      if (snap.mode !== prefs.answerMode) { showToast('解答方式が変わったため戻れません'); prevAnsweredSnap = null; syncBackBtn(); return; }
+    function restoreAnsweredSnap(snap) {
       const idx = quizPool.findIndex(w => w.id === snap.itemId);
-      if (idx < 0) { showToast('前の問題が範囲から外れたため戻れません'); prevAnsweredSnap = null; syncBackBtn(); return; }
-      prevAnsweredSnap = null;
+      if (idx < 0) return false;
       quizIndex = idx;
       pendingMcqChoices = snap.mcqChoices;
       renderQuizQuestion();
-      // 解答後の表示を復元（学習記録は解答済みのまま。直しは正解扱いにする等で可能）
       isAnswered = true;
       lastVerdict = snap.verdict;
       currentItem = quizPool[quizIndex];
@@ -2189,6 +2186,19 @@
       lastAnsweredSnap = snap;
       showResultUI(snap.verdict, isMcqMode() ? (snap.selectedIdx >= 0 && snap.mcqChoices ? snap.mcqChoices[snap.selectedIdx].label : '') : snap.userText, false);
       syncBackBtn();
+      return true;
+    }
+    function goBackToPrevQuestion() {
+      const snap = prevAnsweredSnap;
+      if (!snap) return;
+      if (snap.mode !== prefs.answerMode) { showToast('解答方式が変わったため戻れません'); prevAnsweredSnap = null; syncBackBtn(); return; }
+      if (!quizPool.some(w => w.id === snap.itemId)) { showToast('前の問題が範囲から外れたため戻れません'); prevAnsweredSnap = null; syncBackBtn(); return; }
+      // 今の問題が解答済みなら、「次へ」で戻ってきたときに解答後の状態を復元できるよう保存する
+      if (isAnswered && lastAnsweredSnap && currentItem && lastAnsweredSnap.itemId === currentItem.id) {
+        forwardAnsweredSnap = lastAnsweredSnap;
+      }
+      prevAnsweredSnap = null;
+      restoreAnsweredSnap(snap);
     }
 
     function nextQuiz() {
@@ -2199,8 +2209,14 @@
       lastAnsweredSnap = null;
       quizIndex++;
       if (quizIndex >= quizPool.length) {
+        forwardAnsweredSnap = null;
         showToast('この範囲を1周しました！');
         rebuildQuizPool(prefs.quizMode !== 'alpha');
+      } else if (forwardAnsweredSnap && forwardAnsweredSnap.mode === prefs.answerMode &&
+                 quizPool[quizIndex] && quizPool[quizIndex].id === forwardAnsweredSnap.itemId) {
+        const fwd = forwardAnsweredSnap;
+        forwardAnsweredSnap = null;
+        restoreAnsweredSnap(fwd);
       } else {
         renderQuizQuestion();
       }
